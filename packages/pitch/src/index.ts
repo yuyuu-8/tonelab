@@ -21,3 +21,4 @@ export {
   type Tone,
 } from './chao.js';
 export { encodeWav, glide, synthVoice, type SynthOptions } from './synth.js';
+export { compareToTone, resampleVoiced, type ToneComparison } from './compare.js';
