@@ -8,11 +8,12 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.bench.json",
     "test": "vitest run",
     "bench": "tsx bench/tracker.ts"
   },
   "devDependencies": {
+    "@types/node": "^26.6.12",
     "tsx": "^4.23.16",
     "vitest": "^5.1.2"
   }
