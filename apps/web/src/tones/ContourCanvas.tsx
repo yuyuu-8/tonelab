@@ -23,7 +23,12 @@ interface Palette {
 function readPalette(el: HTMLElement): Palette {
   const css = getComputedStyle(el);
   const v = (name: string) => css.getPropertyValue(name).trim();
-  return { grid: v('--grid'), text: v('--muted'), user: v('--accent'), reference: v('--reference') };
+  return {
+    grid: v('--grid'),
+    text: v('--muted'),
+    user: v('--accent'),
+    reference: v('--reference'),
+  };
 }
 
 /**
@@ -74,7 +79,13 @@ export function ContourCanvas({ framesRef, recording, comparison, maxSeconds, la
       ctx.globalAlpha = 1;
     };
 
-    const drawSeries = (values: (number | null)[], x: (i: number) => number, color: string, lineWidth: number, dash: number[] = []) => {
+    const drawSeries = (
+      values: (number | null)[],
+      x: (i: number) => number,
+      color: string,
+      lineWidth: number,
+      dash: number[] = [],
+    ) => {
       ctx.strokeStyle = color;
       ctx.lineWidth = lineWidth;
       ctx.lineJoin = 'round';
@@ -103,7 +114,12 @@ export function ContourCanvas({ framesRef, recording, comparison, maxSeconds, la
         // Live: whole recording window on the x axis, centred on the running median.
         const frames = framesRef.current ?? [];
         const { points } = buildContour(frames);
-        drawSeries(points.map((p) => p.st), (i) => (points[i]!.t / maxSeconds) * width, palette.user, 3);
+        drawSeries(
+          points.map((p) => p.st),
+          (i) => (points[i]!.t / maxSeconds) * width,
+          palette.user,
+          3,
+        );
         raf = requestAnimationFrame(frame);
       } else if (comparison) {
         // Result: zoom onto the voiced span, template underneath, user on top.

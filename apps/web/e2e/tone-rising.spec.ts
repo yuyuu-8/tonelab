@@ -18,7 +18,9 @@ test('a rising voice is shown as a rise and fits tone 2 better than tone 4', asy
   expect(asTone4).toBeGreaterThan(asTone2);
 });
 
-test('stopping while the microphone is still starting does not leave it recording', async ({ page }) => {
+test('stopping while the microphone is still starting does not leave it recording', async ({
+  page,
+}) => {
   // Slow the permission step down so the second click is guaranteed to land during "starting".
   await page.addInitScript(() => {
     const original = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);

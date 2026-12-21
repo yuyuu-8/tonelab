@@ -8,7 +8,12 @@ export default function globalSetup() {
   for (const [name, { from, to }] of Object.entries(GLIDES)) {
     const file = fixturePath(name);
     mkdirSync(path.dirname(file), { recursive: true });
-    const audio = synthVoice({ sampleRate: rate, durationSec: 0.5, f0: glide(from, to, 0.5), padSec: 0.4 });
+    const audio = synthVoice({
+      sampleRate: rate,
+      durationSec: 0.5,
+      f0: glide(from, to, 0.5),
+      padSec: 0.4,
+    });
     writeFileSync(file, encodeWav(audio, rate));
   }
 }

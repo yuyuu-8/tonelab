@@ -32,7 +32,15 @@ describe('contour helpers', () => {
   });
 
   it('drops short voiced blips', () => {
-    expect(removeShortRuns([null, 100, null, 1, 2, 3, null], 2)).toEqual([null, null, null, 1, 2, 3, null]);
+    expect(removeShortRuns([null, 100, null, 1, 2, 3, null], 2)).toEqual([
+      null,
+      null,
+      null,
+      1,
+      2,
+      3,
+      null,
+    ]);
   });
 
   it('median smoothing keeps gaps', () => {
@@ -43,7 +51,12 @@ describe('contour helpers', () => {
 describe('buildContour', () => {
   it('normalizes a tone-2 glide to rise about 9 semitones around the speaker median', () => {
     const rate = 48000;
-    const audio = synthVoice({ sampleRate: rate, durationSec: 0.5, f0: glide(150, 250, 0.5), padSec: 0.15 });
+    const audio = synthVoice({
+      sampleRate: rate,
+      durationSec: 0.5,
+      f0: glide(150, 250, 0.5),
+      padSec: 0.15,
+    });
     const contour = buildContour(trackPitch(audio, rate));
     const voiced = contour.points.filter((p) => p.st !== null).map((p) => p.st!);
     expect(contour.refHz).toBeGreaterThan(180);

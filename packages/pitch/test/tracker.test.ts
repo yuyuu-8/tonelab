@@ -29,7 +29,8 @@ describe('PitchTracker', () => {
     const audio = synthVoice({ sampleRate: rate, durationSec: 1, f0: () => 200 });
     const tracker = new PitchTracker(rate);
     let frames = 0;
-    for (let i = 0; i < audio.length; i += 128) frames += tracker.push(audio.subarray(i, i + 128)).length;
+    for (let i = 0; i < audio.length; i += 128)
+      frames += tracker.push(audio.subarray(i, i + 128)).length;
     const oneShot = trackPitch(audio, rate).length;
     expect(frames).toBe(oneShot);
     // 1 s minus one 48 ms frame, at 100 frames/s.

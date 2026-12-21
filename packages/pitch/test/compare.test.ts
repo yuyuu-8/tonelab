@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { buildContour, compareToTone, glide, resampleVoiced, synthVoice, trackPitch } from '../src/index.js';
+import {
+  buildContour,
+  compareToTone,
+  glide,
+  resampleVoiced,
+  synthVoice,
+  trackPitch,
+} from '../src/index.js';
 
 describe('resampleVoiced', () => {
   it('interpolates across gaps', () => {
@@ -19,8 +26,12 @@ describe('resampleVoiced', () => {
 describe('compareToTone', () => {
   const rate = 48000;
   const contourOf = (from: number, to: number) =>
-    buildContour(trackPitch(synthVoice({ sampleRate: rate, durationSec: 0.45, f0: glide(from, to, 0.45), padSec: 0.1 }), rate))
-      .points;
+    buildContour(
+      trackPitch(
+        synthVoice({ sampleRate: rate, durationSec: 0.45, f0: glide(from, to, 0.45), padSec: 0.1 }),
+        rate,
+      ),
+    ).points;
 
   it('a rising glide matches tone 2 better than tone 4', () => {
     const rising = contourOf(160, 260);
