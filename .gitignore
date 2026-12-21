@@ -9,3 +9,4 @@ coverage
 test-results
 playwright-report
 apps/web/e2e/fixtures/*.wav
+apps/web/.diagnostics

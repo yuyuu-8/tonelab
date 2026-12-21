@@ -201,3 +201,22 @@ h1 {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+
+.check-prompt {
+  margin: 20px 0;
+}
+.check-say {
+  font-size: 2rem;
+  margin: 4px 0 12px;
+}
+.check-say .hanzi {
+  font-size: 2.6rem;
+}
+.check-state {
+  min-height: 1.5em;
+  font-weight: 600;
+  color: var(--muted);
+}
+.check-state.on {
+  color: var(--accent);
+}

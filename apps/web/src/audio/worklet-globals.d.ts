@@ -2,7 +2,7 @@
 declare const sampleRate: number;
 declare abstract class AudioWorkletProcessor {
   readonly port: MessagePort;
-  constructor();
+  constructor(options?: { processorOptions?: unknown });
   abstract process(
     inputs: Float32Array[][],
     outputs: Float32Array[][],

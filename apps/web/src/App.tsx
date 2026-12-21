@@ -1,8 +1,12 @@
+import { lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NavLink, Route, Routes } from 'react-router';
 import { LANGUAGES } from './i18n';
 import { Placeholder } from './pages/Placeholder';
 import { TonesPage } from './tones/TonesPage';
+
+/** Microphone self-check that saves takes to disk; exists only on the dev server. */
+const CheckPage = import.meta.env.DEV ? lazy(() => import('./check/CheckPage')) : null;
 
 export function App() {
   const { t, i18n } = useTranslation();
@@ -37,6 +41,16 @@ export function App() {
           <Route path="/" element={<TonesPage />} />
           <Route path="/reading" element={<Placeholder textKey="soon.reading" />} />
           <Route path="/review" element={<Placeholder textKey="soon.review" />} />
+          {CheckPage && (
+            <Route
+              path="/check"
+              element={
+                <Suspense>
+                  <CheckPage />
+                </Suspense>
+              }
+            />
+          )}
         </Routes>
       </main>
     </>
