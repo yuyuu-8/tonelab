@@ -1,3 +1,8 @@
 packages:
   - apps/*
   - packages/*
+
+# pnpm blocks dependency install scripts unless listed here; CI fails on any it had to skip.
+# esbuild's postinstall only verifies its platform binary.
+allowBuilds:
+  esbuild: true
