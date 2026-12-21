@@ -1,0 +1,22 @@
+{
+  "app": { "name": "Tonelab", "skip": "Skip to content" },
+  "nav": { "tones": "Tones", "reading": "Reading", "review": "Review", "language": "Interface language" },
+  "tones": {
+    "title": "Tone practice",
+    "hint": "Pick a tone, press Record, say the syllable and stop. Your pitch contour is drawn over the reference.",
+    "pick": "Tone to compare with",
+    "toneN": "tone {{n}}",
+    "record": "Record {{syllable}}",
+    "stop": "Stop",
+    "you": "you",
+    "reference": "reference",
+    "canvasEmpty": "Pitch plot. Empty until you record.",
+    "canvasResult": "Pitch plot: your contour over the reference, start-to-end change {{rise}} semitones.",
+    "denied": "Microphone access is blocked. Allow it in the site settings and try again.",
+    "error": "Could not start the microphone. See the browser console for details.",
+    "noVoice": "No voice detected. Speak louder or closer to the microphone.",
+    "verdict": { "great": "Great.", "close": "Close.", "off": "Doesn't sound like this tone." },
+    "details": "Distance from reference {{rmse}} st, start to end {{rise}} st."
+  },
+  "soon": { "reading": "Reading with HSK highlighting arrives in stage 4.", "review": "Spaced repetition (FSRS) arrives in stage 5." }
+}
