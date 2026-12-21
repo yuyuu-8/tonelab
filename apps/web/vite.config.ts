@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
@@ -24,4 +25,6 @@ export default defineConfig({
   ],
   worker: { format: 'es' },
   server: { port: 5173 },
+  // Playwright specs live in e2e/ and run separately.
+  test: { include: ['src/**/*.test.{ts,tsx}'] },
 });

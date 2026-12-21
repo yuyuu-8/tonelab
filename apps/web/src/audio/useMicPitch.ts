@@ -24,6 +24,8 @@ interface Session {
  */
 export function useMicPitch() {
   const [status, setStatus] = useState<MicStatus>('idle');
+  /** Snapshot of the frames of the last finished recording, for rendering results. */
+  const [lastRecording, setLastRecording] = useState<PitchFrame[] | null>(null);
   const framesRef = useRef<PitchFrame[]>([]);
   const sessionRef = useRef<Session | null>(null);
 
@@ -37,7 +39,10 @@ export function useMicPitch() {
     attemptRef.current++;
     const session = sessionRef.current;
     sessionRef.current = null;
-    if (session) release(session.context, session.stream, session.node);
+    if (session) {
+      release(session.context, session.stream, session.node);
+      setLastRecording([...framesRef.current]);
+    }
     setStatus((s) => (s === 'recording' || s === 'starting' ? 'idle' : s));
   }, []);
 
@@ -46,6 +51,7 @@ export function useMicPitch() {
     const attempt = ++attemptRef.current;
     const cancelled = () => attempt !== attemptRef.current;
     setStatus('starting');
+    setLastRecording(null);
     framesRef.current = [];
 
     // Create the context synchronously, inside the click: Safari only starts audio from a user gesture.
@@ -54,7 +60,12 @@ export function useMicPitch() {
     try {
       stream = await navigator.mediaDevices.getUserMedia({
         // Browser voice processing reshapes the signal; we want the raw voice.
-        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 },
+        audio: {
+          echoCancellation: false,
+          noiseSuppression: false,
+          autoGainControl: false,
+          channelCount: 1,
+        },
       });
       if (cancelled()) return release(context, stream);
       await context.audioWorklet.addModule(workletUrl);
@@ -77,13 +88,15 @@ export function useMicPitch() {
       release(context, stream);
       if (cancelled()) return;
       console.error(error);
-      setStatus(error instanceof DOMException && error.name === 'NotAllowedError' ? 'denied' : 'error');
+      setStatus(
+        error instanceof DOMException && error.name === 'NotAllowedError' ? 'denied' : 'error',
+      );
     }
   }, [stop]);
 
   useEffect(() => stop, [stop]);
 
-  return { status, start, stop, framesRef, maxSeconds: MAX_RECORDING_SEC };
+  return { status, start, stop, framesRef, lastRecording, maxSeconds: MAX_RECORDING_SEC };
 }
 
 function release(context: AudioContext, stream?: MediaStream, node?: AudioWorkletNode): void {

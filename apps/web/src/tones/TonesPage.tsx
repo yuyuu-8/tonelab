@@ -1,5 +1,5 @@
-import { buildContour, compareToTone, type Contour, type Tone } from '@tonelab/pitch';
-import { useEffect, useMemo, useState } from 'react';
+import { buildContour, compareToTone, type Tone } from '@tonelab/pitch';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMicPitch } from '../audio/useMicPitch';
 import { ContourCanvas } from './ContourCanvas';
@@ -17,26 +17,23 @@ const verdictKey = (rmse: number) => (rmse < 1.5 ? 'great' : rmse < 3 ? 'close' 
 export function TonesPage() {
   const { t } = useTranslation();
   const [tone, setTone] = useState<Tone>(2);
-  const [contour, setContour] = useState<Contour | null>(null);
   const mic = useMicPitch();
   const recording = mic.status === 'recording' || mic.status === 'starting';
 
-  // When a recording ends (button or time limit), turn its frames into a contour.
-  useEffect(() => {
-    if (mic.status === 'idle' && mic.framesRef.current.length) {
-      setContour(buildContour(mic.framesRef.current));
-    }
-  }, [mic.status, mic.framesRef]);
+  const contour = useMemo(
+    () => (mic.lastRecording ? buildContour(mic.lastRecording) : null),
+    [mic.lastRecording],
+  );
 
   // Re-score the same recording when another tone is picked.
-  const comparison = useMemo(() => (contour ? compareToTone(contour.points, tone) : null), [contour, tone]);
+  const comparison = useMemo(
+    () => (contour ? compareToTone(contour.points, tone) : null),
+    [contour, tone],
+  );
 
   const toggle = () => {
     if (recording) mic.stop();
-    else {
-      setContour(null);
-      void mic.start();
-    }
+    else void mic.start();
   };
 
   const selected = TONES.find((x) => x.tone === tone)!;
@@ -68,15 +65,25 @@ export function TonesPage() {
         recording={recording}
         comparison={comparison}
         maxSeconds={mic.maxSeconds}
-        label={comparison ? t('tones.canvasResult', { rise: comparison.rise.toFixed(1) }) : t('tones.canvasEmpty')}
+        label={
+          comparison
+            ? t('tones.canvasResult', { rise: comparison.rise.toFixed(1) })
+            : t('tones.canvasEmpty')
+        }
       />
 
       <div className="controls">
-        <button className={recording ? 'record on' : 'record'} onClick={toggle} data-testid="record" data-status={mic.status}>
+        <button
+          className={recording ? 'record on' : 'record'}
+          onClick={toggle}
+          data-testid="record"
+          data-status={mic.status}
+        >
           {recording ? t('tones.stop') : t('tones.record', { syllable: selected.pinyin })}
         </button>
         <span className="legend">
-          <i className="swatch user" /> {t('tones.you')} <i className="swatch reference" /> {t('tones.reference')}
+          <i className="swatch user" /> {t('tones.you')} <i className="swatch reference" />{' '}
+          {t('tones.reference')}
         </span>
       </div>
 
@@ -85,9 +92,16 @@ export function TonesPage() {
         {mic.status === 'error' && <p className="warn">{t('tones.error')}</p>}
         {contour && !comparison && <p className="warn">{t('tones.noVoice')}</p>}
         {comparison && verdict && (
-          <p data-testid="result" data-rise={comparison.rise.toFixed(2)} data-rmse={comparison.rmse.toFixed(2)}>
+          <p
+            data-testid="result"
+            data-rise={comparison.rise.toFixed(2)}
+            data-rmse={comparison.rmse.toFixed(2)}
+          >
             <strong>{t(`tones.verdict.${verdict}`)}</strong>{' '}
-            {t('tones.details', { rmse: comparison.rmse.toFixed(1), rise: (comparison.rise > 0 ? '+' : '') + comparison.rise.toFixed(1) })}
+            {t('tones.details', {
+              rmse: comparison.rmse.toFixed(1),
+              rise: (comparison.rise > 0 ? '+' : '') + comparison.rise.toFixed(1),
+            })}
           </p>
         )}
       </div>
