@@ -1,0 +1,17 @@
+{
+  "name": "@tonelab/pitch",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Pitch (F0) tracking and tone-contour utilities. Pure TS, no DOM: runs in AudioWorklet, workers, Node.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
+  }
+}
