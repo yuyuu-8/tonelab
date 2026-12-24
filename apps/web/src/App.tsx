@@ -1,8 +1,9 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NavLink, Route, Routes } from 'react-router';
 import { LANGUAGES } from './i18n';
 import { ReadingPage } from './reading/ReadingPage';
+import { startSync } from './review/sync';
 import { useQueue } from './review/useDeck';
 import { TonesPage } from './tones/TonesPage';
 import { WordsPage } from './words/WordsPage';
@@ -15,6 +16,7 @@ const CheckPage = import.meta.env.DEV ? lazy(() => import('./check/CheckPage')) 
 export function App() {
   const { t, i18n } = useTranslation();
   const { queue } = useQueue();
+  useEffect(() => void startSync(), []);
   return (
     <>
       <a className="skip" href="#main">

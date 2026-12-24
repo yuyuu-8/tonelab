@@ -1,4 +1,5 @@
-import type { Queryable } from './db.js';
+import type { Database } from './db.js';
+import { migrate } from './schema.js';
 
 /** Finished rewrites and request counters. */
 export interface Store {
@@ -31,35 +32,10 @@ export function memoryStore(maxCached = 500): Store {
   };
 }
 
-const SCHEMA = [
-  `create table if not exists llm_cache (
-    key text primary key,
-    value jsonb not null,
-    created_at timestamptz not null default now()
-  )`,
-  `create table if not exists rate_limit (
-    key text not null,
-    window_start bigint not null,
-    expires_at timestamptz not null,
-    count integer not null,
-    primary key (key, window_start)
-  )`,
-];
-
-export function postgresStore(db: Queryable): Store {
-  let ready: Promise<void> | null = null;
-  const migrate = () => {
-    ready ??= (async () => {
-      for (const statement of SCHEMA) await db.query(statement);
-    })().catch((error: unknown) => {
-      ready = null; // The database may come up later.
-      throw error;
-    });
-    return ready;
-  };
+export function postgresStore(db: Database): Store {
   return {
     async getCached(key) {
-      await migrate();
+      await migrate(db);
       const { rows } = await db.query<{ value: unknown }>(
         'select value from llm_cache where key = $1',
         [key],
@@ -67,14 +43,14 @@ export function postgresStore(db: Queryable): Store {
       return rows[0]?.value;
     },
     async setCached(key, value) {
-      await migrate();
+      await migrate(db);
       await db.query(
         'insert into llm_cache (key, value) values ($1, $2) on conflict (key) do nothing',
         [key, JSON.stringify(value)],
       );
     },
     async hit(key, seconds) {
-      await migrate();
+      await migrate(db);
       await db.query('delete from rate_limit where expires_at < now()');
       const start = windowStart(seconds);
       const { rows } = await db.query<{ count: number }>(

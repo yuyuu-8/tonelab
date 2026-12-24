@@ -9,10 +9,19 @@ export default defineConfig({
   use: { baseURL: 'http://localhost:4173', trace: 'retain-on-failure', serviceWorkers: 'block' },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   // Test the production bundle: the AudioWorklet is built as a separate chunk there.
-  webServer: {
-    command: 'pnpm build && pnpm preview --port 4173 --strictPort',
-    url: 'http://localhost:4173',
-    reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
-  },
+  webServer: [
+    {
+      command: 'pnpm build && pnpm preview --port 4173 --strictPort',
+      url: 'http://localhost:4173',
+      env: { API_URL: 'http://localhost:3199' },
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+    },
+    {
+      // The real API on an in-process Postgres, without a language model.
+      command: 'pnpm --filter @tonelab/api e2e-server',
+      url: 'http://localhost:3199/health',
+      reuseExistingServer: !process.env.CI,
+    },
+  ],
 });

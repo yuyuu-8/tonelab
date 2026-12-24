@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "evaluate": "tsx --env-file-if-exists=../../.env scripts/evaluate-simplify.ts",
-    "build:vercel": "esbuild src/vercel.ts --bundle --platform=node --target=node22 --format=cjs --loader:.txt=text --external:pg-native --outfile=../web/.server/vercel.cjs"
+    "build:vercel": "esbuild src/vercel.ts --bundle --platform=node --target=node22 --format=cjs --loader:.txt=text --external:pg-native --outfile=../web/.server/vercel.cjs",
+    "e2e-server": "tsx test/e2e-server.ts"
   },
   "dependencies": {
     "@tonelab/reading": "workspace:*",

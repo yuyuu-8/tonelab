@@ -539,3 +539,40 @@ footer a {
     display: none;
   }
 }
+
+.sync {
+  margin-top: 32px;
+  padding-top: 16px;
+  border-top: 1px solid var(--grid);
+}
+.sync h2 {
+  margin: 0 0 8px;
+  font-size: 1.15rem;
+}
+.sync summary {
+  margin-top: 16px;
+  cursor: pointer;
+}
+.sync a.listen {
+  text-decoration: none;
+}
+.code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 1.3rem;
+  letter-spacing: 0.06em;
+  overflow-wrap: anywhere;
+}
+input.code {
+  width: 100%;
+  max-width: 420px;
+  padding: 12px 14px;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--grid);
+  border-radius: var(--radius);
+}
+.qr {
+  display: block;
+  width: 220px;
+  border-radius: var(--radius);
+}

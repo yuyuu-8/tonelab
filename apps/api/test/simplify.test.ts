@@ -1,11 +1,10 @@
-import { PGlite } from '@electric-sql/pglite';
 import { describe, expect, it, vi } from 'vitest';
 import { buildApp, MAX_TEXT } from '../src/app.js';
-import type { Queryable } from '../src/db.js';
 import { loadLexicon } from '../src/lexicon.js';
 import { openAiCompatible, withFallback, type ChatMessage, type LlmProvider } from '../src/llm.js';
 import { simplify } from '../src/simplify.js';
 import { memoryStore, postgresStore, resilientStore, type Store } from '../src/store.js';
+import { pglite } from './pglite.js';
 
 const lexicon = loadLexicon();
 const SOURCE = '长期食用外卖可能导致肥胖。';
@@ -79,11 +78,6 @@ describe('providers', () => {
   });
 });
 
-const pglite = (): Queryable => {
-  const db = new PGlite();
-  return { query: async (sql, params) => ({ rows: (await db.query(sql, params)).rows as never }) };
-};
-
 describe.each<[string, () => Store]>([
   ['memory', () => memoryStore()],
   ['postgres', () => postgresStore(pglite())],
@@ -115,7 +109,8 @@ describe('POST /api/simplify', () => {
   });
 
   it('works while the database is down', async () => {
-    const broken = postgresStore({ query: () => Promise.reject(new Error('down')) });
+    const down = () => Promise.reject(new Error('down'));
+    const broken = postgresStore({ query: down, transaction: down });
     const store = resilientStore(broken, memoryStore());
     const app = buildApp({ db: null, llm: fakeLlm(EASY).llm, store, lexicon });
     expect((await post(app, { text: SOURCE, level: 4 })).statusCode).toBe(200);
@@ -141,7 +136,7 @@ describe('POST /api/simplify', () => {
 
   it('is reported as off without a model', async () => {
     const app = buildApp({ db: null });
-    expect((await app.inject('/api/features')).json()).toEqual({ simplify: false });
+    expect((await app.inject('/api/features')).json()).toEqual({ simplify: false, sync: false });
     expect((await post(app, { text: SOURCE, level: 4 })).statusCode).toBe(503);
   });
 });

@@ -1,10 +1,11 @@
 import { createHash } from 'node:crypto';
 import { isHan, type HskLevel, type Lexicon } from '@tonelab/reading';
 import Fastify from 'fastify';
-import type { Db } from './db.js';
+import type { Database, Db } from './db.js';
 import type { LlmProvider } from './llm.js';
 import { SIMPLIFY_VERSION, simplify, type Simplified } from './simplify.js';
 import type { Store } from './store.js';
+import { syncRoutes } from './sync-routes.js';
 
 export const MAX_TEXT = 1500;
 /** Only requests that reach the LLM count; cached answers are free. */
@@ -17,6 +18,8 @@ export interface AppDeps {
   lexicon?: Lexicon;
   /** Protects the provider's quota and the budget. */
   dailyRewrites?: number;
+  /** Turns on sync between devices. The store must be the database itself, not a fallback. */
+  sync?: { db: Database; store: Store };
   logger?: boolean;
   /** Take the client address from X-Forwarded-For; only behind a proxy that sets it itself. */
   trustProxy?: boolean;
@@ -55,7 +58,10 @@ export function buildApp(deps: AppDeps) {
   });
 
   /** What this deployment can do, so the page does not offer a button that cannot work. */
-  app.get('/api/features', async () => ({ simplify: Boolean(llm && store && lexicon) }));
+  app.get('/api/features', async () => ({
+    simplify: Boolean(llm && store && lexicon),
+    sync: Boolean(deps.sync),
+  }));
 
   app.post<{ Body: SimplifyBody }>(
     '/api/simplify',
@@ -90,6 +96,8 @@ export function buildApp(deps: AppDeps) {
       return { ...result, cached: false };
     },
   );
+
+  if (deps.sync) syncRoutes(app, deps.sync.db, deps.sync.store);
 
   return app;
 }

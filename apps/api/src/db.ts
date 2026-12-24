@@ -5,19 +5,49 @@ export interface Queryable {
   query<T>(sql: string, params?: unknown[]): Promise<{ rows: T[] }>;
 }
 
-export interface Db extends Queryable {
+export interface Database extends Queryable {
+  /** Runs everything on one connection; rolls back when `run` throws. */
+  transaction<T>(run: (tx: Queryable) => Promise<T>): Promise<T>;
+}
+
+export interface Db extends Database {
   ping(): Promise<boolean>;
   close(): Promise<void>;
 }
 
+const queryable = (client: pg.Pool | pg.PoolClient): Queryable => ({
+  async query<T>(sql: string, params?: unknown[]) {
+    const { rows } = await client.query(sql, params);
+    return { rows: rows as T[] };
+  },
+});
+
 export function createDb(connectionString: string): Db {
-  const pool = new pg.Pool({ connectionString, max: 10, connectionTimeoutMillis: 2000 });
+  // Few connections: on Vercel every instance has its own pool.
+  const pool = new pg.Pool({
+    connectionString,
+    max: 5,
+    idleTimeoutMillis: 10_000,
+    connectionTimeoutMillis: 5000,
+  });
   // An idle connection dropped by the server must not take the process down.
   pool.on('error', () => {});
   return {
-    async query<T>(sql: string, params?: unknown[]) {
-      const { rows } = await pool.query(sql, params);
-      return { rows: rows as T[] };
+    ...queryable(pool),
+    async transaction(run) {
+      const client = await pool.connect();
+      let broken = false;
+      try {
+        await client.query('begin');
+        const result = await run(queryable(client));
+        await client.query('commit');
+        return result;
+      } catch (error) {
+        await client.query('rollback').catch(() => (broken = true));
+        throw error;
+      } finally {
+        client.release(broken);
+      }
     },
     async ping() {
       try {

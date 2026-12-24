@@ -36,7 +36,12 @@ export default defineConfig({
     }),
   ],
   worker: { format: 'es' },
-  server: { port: 5173, proxy: { '/api': 'http://localhost:3000' } },
+  server: {
+    port: 5173, // The API compares Origin with Host, so the proxy must keep the page's own host.
+    proxy: {
+      '/api': { target: process.env.API_URL ?? 'http://localhost:3000', changeOrigin: false },
+    },
+  },
   // Playwright specs live in e2e/ and run separately.
   test: { include: ['src/**/*.test.{ts,tsx}'] },
 });

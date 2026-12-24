@@ -128,5 +128,49 @@
     "removeWord": "Delete {{word}} and its review progress",
     "local": "Cards are stored only in this browser.",
     "storageError": "The browser does not let the cards be saved. Check whether private mode is on."
+  },
+  "sync": {
+    "title": "Sync",
+    "off": "Cards are stored only in this browser. Turn on sync to open them on another device and keep them safe. No email or password needed.",
+    "turnOn": "Turn on sync",
+    "enterCode": "Enter a code from another device",
+    "signedOut": "This device was disconnected from sync. The cards are still here. To connect again, enter a code from another device or the recovery code.",
+    "status": {
+      "syncing": "Syncing…",
+      "done": "Sync is on.",
+      "waiting": "Cannot reach the server. Cards are saved here and will be sent later.",
+      "partial": "Some cards could not be sent. Check that the date and time on this device are right."
+    },
+    "last": "Last time: {{time}}.",
+    "addDevice": "Connect a device",
+    "now": "Sync now",
+    "more": "More actions",
+    "newRecovery": "New recovery code",
+    "disconnectOthers": "Disconnect other devices",
+    "othersDisconnected": "Other devices are disconnected.",
+    "disconnect": "Disconnect this device",
+    "delete": "Delete server data",
+    "deleteHint": "All cards and the answer history will be deleted from the server, and sync will stop on every device. Cards in the browsers themselves will stay.",
+    "deleteYes": "Delete",
+    "recovery": "Save the recovery code. It brings your cards back if you lose all your devices. It will not be shown again, but you can create a new one. Do not send it to anyone.",
+    "recoveryFile": "Recovery code for your cards. Do not send it to anyone.",
+    "copy": "Copy",
+    "copied": "Copied.",
+    "download": "Download as a file",
+    "saved": "I saved the code",
+    "scan": "Point your phone camera at this code.",
+    "qr": "QR code to connect a device",
+    "orType": "Or open Tonelab on the other device, go to Review and enter the code. It works once, for {{minutes}} minutes.",
+    "iosApp": "If Tonelab is installed on the iPhone Home Screen, enter the code inside the app: its storage is separate from Safari.",
+    "connectHint": "Connect this device? Cards from both devices will be merged.",
+    "code": "Code",
+    "connect": "Connect",
+    "back": "Back",
+    "error": {
+      "code": "The code did not work. It may have expired or been used already. Create a new one.",
+      "limit": "Too many attempts. Try again later.",
+      "signedOut": "This device is disconnected. Connect it again.",
+      "failed": "That did not work. Check your connection and try again."
+    }
   }
 }

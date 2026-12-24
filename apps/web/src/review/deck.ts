@@ -1,35 +1,14 @@
 import type { Gloss } from '@tonelab/reading';
-import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import type { WordContext } from './context';
-import type { Outcome, ReviewCard } from './schedule';
+import { isAlive, openDeck, type DeckEntry, type DeckTransaction } from './database';
+import type { Answer, Outcome, Scheduler } from './schedule';
 
-export interface DeckEntry {
-  word: string;
-  /** Copied from the dictionary, so that reviewing works offline. */
-  glosses: Gloss[];
-  context: WordContext;
-  addedAt: Date;
-  /** First answer; null while the word is new. */
-  introducedAt: Date | null;
-  card: ReviewCard | null;
-  updatedAt: Date;
+export type { DeckEntry } from './database';
+
+export interface DeckState {
+  status: 'loading' | 'ready' | 'error';
+  entries: ReadonlyMap<string, DeckEntry>;
 }
-
-interface ReviewLog {
-  id: string;
-  word: string;
-  /** Kept whole: FSRS can later be tuned to the learner from this history. */
-  revlog: Outcome['revlog'];
-}
-
-interface DeckSchema extends DBSchema {
-  entries: { key: string; value: DeckEntry };
-  reviews: { key: string; value: ReviewLog };
-}
-
-export type DeckState =
-  | { status: 'loading' | 'error'; entries: ReadonlyMap<string, DeckEntry> }
-  | { status: 'ready'; entries: ReadonlyMap<string, DeckEntry> };
 
 let state: DeckState = { status: 'loading', entries: new Map() };
 const listeners = new Set<() => void>();
@@ -42,33 +21,31 @@ const setState = (next: DeckState) => {
 const channel =
   typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('tonelab.deck');
 
-let database: Promise<IDBPDatabase<DeckSchema>> | null = null;
-function open() {
-  database ??= openDB<DeckSchema>('tonelab', 1, {
-    upgrade(db) {
-      db.createObjectStore('entries', { keyPath: 'word' });
-      db.createObjectStore('reviews', { keyPath: 'id' });
-    },
-  }).catch((error: unknown) => {
-    database = null;
-    throw error;
-  });
-  return database;
-}
-
 async function reload() {
   try {
-    const all = await (await open()).getAll('entries');
-    setState({ status: 'ready', entries: new Map(all.map((e) => [e.word, e])) });
+    const all = await (await openDeck()).getAll('entries');
+    setState({ status: 'ready', entries: new Map(all.filter(isAlive).map((e) => [e.word, e])) });
   } catch (error) {
     console.error('deck is unavailable', error);
     setState({ status: 'error', entries: new Map() });
   }
 }
 
-async function changed() {
+/** Call after writing to the database. */
+export async function deckChanged() {
   await reload();
   channel?.postMessage('changed');
+}
+
+const editListeners = new Set<() => void>();
+/** Runs after the learner's own changes, but not after changes that came from the server. */
+export function onEdit(listener: () => void) {
+  editListeners.add(listener);
+  return () => void editListeners.delete(listener);
+}
+async function edited() {
+  await deckChanged();
+  for (const listener of editListeners) listener();
 }
 
 let started = false;
@@ -83,55 +60,96 @@ export function subscribe(listener: () => void) {
 }
 export const snapshot = () => state;
 
+// Loaded on demand: most visits never review a card.
+export async function schedulerTools() {
+  const { loadScheduler, replay } = await import('./schedule');
+  return { scheduler: await loadScheduler(), replay };
+}
+type Tools = { scheduler: Scheduler; replay: typeof import('./schedule').replay };
+
+/** Brings the computed part of an entry in line with its answers. */
+export async function recompute(tx: DeckTransaction, word: string, tools: Tools) {
+  const entries = tx.objectStore('entries');
+  const entry = await entries.get(word);
+  if (!entry) return; // The answers came first; the entry is on its way.
+  const answers = await tx.objectStore('reviews').index('word').getAll(word);
+  await entries.put({
+    ...entry,
+    ...tools.replay(tools.scheduler, answers, entry.deletedAt),
+    updatedAt: new Date(),
+  });
+}
+
+const after = (now: Date, ...moments: (Date | null | undefined)[]) =>
+  // A clock that was set back must not make a new action look older than the previous one.
+  new Date(Math.max(+now, ...moments.map((m) => (m ? +m + 1 : 0))));
+
 export async function addWord(word: string, glosses: Gloss[], context: WordContext) {
-  const now = new Date();
-  const db = await open();
-  const tx = db.transaction('entries', 'readwrite');
+  const tx = (await openDeck()).transaction('entries', 'readwrite');
+  const old = await tx.store.get(word);
   // Another tab may have added and even reviewed it already.
-  if (!(await tx.store.get(word)))
+  if (!old || !isAlive(old)) {
+    const now = new Date();
     await tx.store.put({
       word,
       glosses,
       context,
-      addedAt: now,
+      addedAt: after(now, old?.deletedAt),
+      deletedAt: old?.deletedAt ?? null,
       introducedAt: null,
       card: null,
       updatedAt: now,
+      dirty: 1,
     });
+  }
   await tx.done;
   // Without this the browser may drop the deck when the disk gets full.
   void navigator.storage?.persist?.().catch(() => {});
-  await changed();
+  await edited();
 }
 
 export async function removeWord(word: string) {
-  await (await open()).delete('entries', word);
-  await changed();
+  const tx = (await openDeck()).transaction('entries', 'readwrite');
+  const entry = await tx.store.get(word);
+  if (entry) {
+    const now = new Date();
+    // The row stays as a mark, or another device would bring the word back.
+    await tx.store.put({
+      ...entry,
+      deletedAt: after(now, entry.addedAt, entry.card?.lastReviewAt),
+      introducedAt: null,
+      card: null,
+      updatedAt: now,
+      dirty: 1,
+    });
+  }
+  await tx.done;
+  await edited();
 }
 
+/** When an answer to this card may be dated at the earliest. */
+export const answerTime = (entry: DeckEntry) =>
+  after(new Date(), entry.card?.lastReviewAt, entry.deletedAt);
+
 /** Saves an answer and returns a function that takes it back. */
-export async function saveAnswer(entry: DeckEntry, outcome: Outcome, now: Date) {
-  const db = await open();
-  const id = crypto.randomUUID();
-  const tx = db.transaction(['entries', 'reviews'], 'readwrite');
-  await Promise.all([
-    tx.objectStore('entries').put({
-      ...entry,
-      card: outcome.card,
-      introducedAt: entry.introducedAt ?? now,
-      updatedAt: now,
-    }),
-    tx.objectStore('reviews').put({ id, word: entry.word, revlog: outcome.revlog }),
-    tx.done,
-  ]);
-  await changed();
-  return async () => {
-    const undo = db.transaction(['entries', 'reviews'], 'readwrite');
-    await Promise.all([
-      undo.objectStore('entries').put(entry),
-      undo.objectStore('reviews').delete(id),
-      undo.done,
-    ]);
-    await changed();
+export async function saveAnswer(entry: DeckEntry, outcome: Outcome) {
+  const tools = await schedulerTools();
+  const db = await openDeck();
+  const answer: Answer = {
+    id: crypto.randomUUID(),
+    word: entry.word,
+    cardId: String(outcome.card.cardId),
+    rating: outcome.revlog.rating as Answer['rating'],
+    reviewedAt: outcome.revlog.reviewTime,
+    undone: false,
   };
+  const write = async (value: Answer) => {
+    const tx = db.transaction(['entries', 'reviews', 'meta'], 'readwrite');
+    await tx.objectStore('reviews').put({ ...value, dirty: 1 });
+    await recompute(tx, entry.word, tools);
+    await tx.done;
+    await edited();
+  };
+  await write(answer);
+  return () => write({ ...answer, undone: true });
 }

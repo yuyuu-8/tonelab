@@ -2,10 +2,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { Glosses } from '../reading/Glosses';
-import { removeWord, saveAnswer, type DeckEntry } from './deck';
+import { answerTime, removeWord, saveAnswer, type DeckEntry } from './deck';
 import { formatInterval } from './interval';
 import { NEW_PER_DAY } from './queue';
 import { loadScheduler, outcomes, type Outcome, type Scheduler } from './schedule';
+import { SyncPanel } from './SyncPanel';
 import { useQueue } from './useDeck';
 
 const GRADES = ['again', 'hard', 'good', 'easy'] as const;
@@ -61,9 +62,9 @@ export default function ReviewPage() {
             key={`${current.word} ${+current.updatedAt}`}
             entry={current}
             scheduler={scheduler}
-            onAnswer={(outcome, now) =>
+            onAnswer={(outcome) =>
               void run(async () => {
-                const takeBack = await saveAnswer(current, outcome, now);
+                const takeBack = await saveAnswer(current, outcome);
                 setUndo(() => takeBack);
               })
             }
@@ -133,7 +134,7 @@ export default function ReviewPage() {
           </ul>
         </details>
       )}
-      <p className="muted">{t('review.local')}</p>
+      <SyncPanel />
     </section>
   );
 }
@@ -145,7 +146,7 @@ function Card({
 }: {
   entry: DeckEntry;
   scheduler: Scheduler;
-  onAnswer: (outcome: Outcome, now: Date) => void;
+  onAnswer: (outcome: Outcome) => void;
 }) {
   const { t, i18n } = useTranslation();
   const [openedAt, setOpenedAt] = useState<Date | null>(null);
@@ -158,8 +159,7 @@ function Card({
     if (!options || !openedAt) return;
     const onKey = (e: KeyboardEvent) => {
       const outcome = options[Number(e.key) - 1];
-      if (outcome && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey)
-        onAnswer(outcome, openedAt);
+      if (outcome && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) onAnswer(outcome);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -185,7 +185,7 @@ function Card({
                 className={GRADES[i] === 'good' ? 'grade main' : 'grade'}
                 // Space or Enter opens the card and then accepts the usual answer.
                 autoFocus={GRADES[i] === 'good'}
-                onClick={() => onAnswer(outcome, openedAt)}
+                onClick={() => onAnswer(outcome)}
               >
                 {t(`review.grade.${GRADES[i]}`)}
                 <small>
@@ -197,7 +197,7 @@ function Card({
           <p className="muted keys">{t('review.keys')}</p>
         </>
       ) : (
-        <button className="record" autoFocus onClick={() => setOpenedAt(new Date())}>
+        <button className="record" autoFocus onClick={() => setOpenedAt(answerTime(entry))}>
           {t('review.show')}
         </button>
       )}

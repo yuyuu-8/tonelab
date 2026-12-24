@@ -18,6 +18,7 @@ const entry = (word: string, over: Partial<DeckEntry> = {}): DeckEntry => ({
   addedAt: at(-30, 12),
   introducedAt: null,
   card: null,
+  deletedAt: null,
   updatedAt: at(-30, 12),
   ...over,
 });
