@@ -30,3 +30,4 @@ export {
   type ToneStats,
   type Verdict,
 } from './score.js';
+export { spokenTones, type Syllable, type WordOptions, type WordTone } from './sandhi.js';
