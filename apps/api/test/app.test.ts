@@ -30,4 +30,9 @@ describe('config', () => {
   it('has dev defaults', () => {
     expect(loadConfig({})).toMatchObject({ port: 3000, databaseUrl: undefined });
   });
+
+  it('prefers the free provider', () => {
+    const { providers } = loadConfig({ DEEPSEEK_API_KEY: 'a', GROQ_API_KEY: 'b' });
+    expect(providers.map((p) => p.name)).toEqual(['groq', 'deepseek']);
+  });
 });
