@@ -1,0 +1,22 @@
+{
+  "name": "@tonelab/reading",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Chinese word segmentation, HSK levels and dictionary data. Pure TS, no DOM: the browser and the API must agree on what counts as a word.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./lexicon.txt": "./data/lexicon.txt"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.scripts.json",
+    "test": "vitest run",
+    "dictionary": "tsx scripts/build-dictionary.ts",
+    "evaluate": "tsx scripts/evaluate.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "vitest": "^5.1.2"
+  }
+}
