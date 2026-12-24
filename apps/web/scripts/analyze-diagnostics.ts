@@ -8,11 +8,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   buildContour,
-  closestTone,
   meanPitch,
   median,
   scoreTone,
-  shapeOf,
   speakerCenter,
   trackPitch,
   type PitchFrame,
@@ -104,7 +102,7 @@ for (const file of names) {
   const contour = buildContour(frames);
   const expected = take.step.tone;
   const own = scoreTone(contour, expected, centerHz);
-  const best = own ? closestTone(shapeOf(own.user), centerHz !== null) : null;
+  const best = own?.closest ?? null;
   const st = contour.points.flatMap((p) => (p.st !== null ? [p.st] : []));
 
   // Cross-check: the same audio tracked offline must agree with what the browser tracked live.

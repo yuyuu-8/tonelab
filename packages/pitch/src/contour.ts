@@ -116,6 +116,20 @@ export function medianSmooth(track: Track, window = 5): Track {
   });
 }
 
+/**
+ * A voice that sinks to the bottom of its range (third and fourth tones) often turns creaky,
+ * and the tracker then reports a subharmonic an octave or two too low. No tone lives that far
+ * below the median, so those frames carry no melody.
+ */
+const CREAK_BELOW_MEDIAN_ST = 11;
+
+export function dropCreak(track: Track): Track {
+  const voiced = track.filter((v): v is number => v !== null);
+  if (voiced.length === 0) return track;
+  const floor = median(voiced) * 2 ** (-CREAK_BELOW_MEDIAN_ST / 12);
+  return track.map((hz) => (hz !== null && hz < floor ? null : hz));
+}
+
 /** Turns raw tracker frames into a cleaned contour in semitones relative to the speaker. */
 export function buildContour(frames: PitchFrame[], options: ContourOptions = {}): Contour {
   const { minRms = 0.01, sustainRms = 0.003, minVoicedMs = 50, medianWindow = 5 } = options;
@@ -126,6 +140,7 @@ export function buildContour(frames: PitchFrame[], options: ContourOptions = {})
   track = removeShortRuns(track, Math.max(1, Math.round(minVoicedMs / 1000 / step)));
   // After dropping blips, or a loud click followed by a quiet tail would grow into a fake run.
   track = extendRuns(track, frames, sustainRms);
+  track = dropCreak(track);
   track = medianSmooth(track, medianWindow);
 
   const voiced = track.filter((v): v is number => v !== null);

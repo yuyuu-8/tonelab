@@ -1,6 +1,7 @@
 import { buildContour, scoreTone, type Tone } from '@tonelab/pitch';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ListenButton } from '../audio/ListenButton';
 import { useMicPitch } from '../audio/useMicPitch';
 import { ContourCanvas } from './ContourCanvas';
 import { useSpeakerRegister } from './useSpeakerRegister';
@@ -63,7 +64,7 @@ export function TonesPage() {
       <ContourCanvas
         framesRef={mic.framesRef}
         recording={recording}
-        comparison={comparison}
+        plot={comparison}
         maxSeconds={mic.maxSeconds}
         label={
           comparison
@@ -73,6 +74,7 @@ export function TonesPage() {
       />
 
       <div className="controls">
+        <ListenButton name={`ma${tone}`} disabled={recording} />
         <button
           className={recording ? 'record on' : 'record'}
           onClick={toggle}
@@ -100,7 +102,9 @@ export function TonesPage() {
               data-closest={comparison.closest}
             >
               <strong>{t(`tones.verdict.${comparison.verdict}`)}</strong>{' '}
-              {comparison.closest !== tone && t('tones.soundsLike', { n: comparison.closest })}{' '}
+              {comparison.verdict === 'off' &&
+                comparison.closest !== tone &&
+                t('tones.soundsLike', { n: comparison.closest })}{' '}
               {comparison.advice && t(`tones.advice.${comparison.advice}`)}
             </p>
             {!comparison.calibrated && (

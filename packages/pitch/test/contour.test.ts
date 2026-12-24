@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildContour,
+  dropCreak,
   extendRuns,
   fixOctaveJumps,
   gateSilence,
@@ -45,6 +46,10 @@ describe('contour helpers', () => {
     const loud = gateSilence(frames, 0.01);
     expect(loud).toEqual([null, null, 200, null, null, null, null]);
     expect(extendRuns(loud, frames, 0.003)).toEqual([null, 198, 200, 210, null, null, null]);
+  });
+
+  it('drops creak far below the voice', () => {
+    expect(dropCreak([200, 190, 180, 70, null, 185])).toEqual([200, 190, 180, null, null, 185]);
   });
 
   it('drops short voiced blips', () => {

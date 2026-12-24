@@ -1,24 +1,19 @@
-import { hzToSemitones, type Contour } from './contour.js';
+import { hzToSemitones, type Contour, type ContourPoint } from './contour.js';
 import { resampleVoiced } from './resample.js';
 import { contourFromShape, shapeOf, type Shape } from './shape.js';
 import { TONE_MODEL } from './tone-model.generated.js';
 
-/** Tones of an isolated syllable. The neutral tone only exists inside words. */
 export type Tone = 1 | 2 | 3 | 4;
 export const TONES: readonly Tone[] = [1, 2, 3, 4];
+
+/** Where a syllable stands. The same tone is shaped differently alone, inside and at the end. */
+export type Position = 'alone' | 'first' | 'middle' | 'last';
 
 export interface ToneStats {
   mean: Shape;
   sd: Shape;
 }
-
-/**
- * The dictionary "214" third tone: dips, then rises. The reference voice only ever says the
- * low "half" third tone, so this variant is set by hand. It is accepted when the learner is
- * practising tone 3, but never proposed as "you said tone 3 instead": it is too close to a
- * native second tone, which also dips before rising.
- */
-const FULL_THIRD: ToneStats = { mean: [-2.4, 2, 3.5, 0], sd: [1.4, 1.9, 1.5, 1.1] };
+export type ToneModel = Record<Position, Record<Tone, ToneStats>>;
 
 export type Verdict = 'great' | 'close' | 'off';
 
@@ -30,113 +25,135 @@ export interface ToneScore {
   /** Tone the contour resembles most. */
   closest: Tone;
   verdict: Verdict;
-  /** Typical deviation from the target tone, in standard deviations of the reference voice. */
+  /** Typical deviation from the target tone, in standard deviations of native speech. */
   distance: number;
   /** What to change first, or null when there is nothing specific to say. */
   advice: Advice | null;
   /** End minus start, semitones. */
   rise: number;
-  /** Learner and reference contours for plotting, semitones, same length. */
+  /** Learner and reference contours, semitones, same length. */
   user: number[];
   reference: number[];
   /** Whether the speaker's register was known, so height was judged too. */
   calibrated: boolean;
 }
 
-/** Deviations of each compared coefficient in standard deviations. The cubic term is noise. */
+const SAMPLES = 50;
+/** Fewer voiced frames than this (80 ms) are not enough to speak of a melody. */
+const MIN_VOICED_FRAMES = 8;
+/**
+ * How much likelier (in nats) another tone must be before we say "wrong". Telling learners that
+ * a correct tone is wrong does more harm than missing a mistake. See docs/devlog.md for the
+ * trade-off this number was picked from.
+ */
+const CRITICISE_MARGIN = 2;
+/** Beyond this the contour is unlike any tone, whatever is closest. */
+const ALIEN_DISTANCE = 3.5;
+
+/** Deviation of each compared coefficient in standard deviations. */
 function deviations(shape: Shape, { mean, sd }: ToneStats, useHeight: boolean): number[] {
-  const from = useHeight ? 0 : 1;
-  return [0, 1, 2].slice(from).map((k) => (shape[k]! - mean[k]!) / sd[k]!);
+  return (useHeight ? [0, 1, 2] : [1, 2]).map((k) => (shape[k]! - mean[k]!) / sd[k]!);
 }
 
 /** Gaussian negative log-likelihood: a tone with loose statistics must not win by looseness. */
 function cost(shape: Shape, stats: ToneStats, useHeight: boolean): number {
   const z = deviations(shape, stats, useHeight);
-  const sds = stats.sd.slice(useHeight ? 0 : 1, 3);
+  const sds = stats.sd.slice(useHeight ? 0 : 1);
   return z.reduce((s, v) => s + v * v, 0) / 2 + sds.reduce((s, v) => s + Math.log(v), 0);
 }
 
-export function closestTone(shape: Shape, useHeight: boolean): Tone {
-  return TONES.reduce((a, b) =>
-    cost(shape, TONE_MODEL[b], useHeight) < cost(shape, TONE_MODEL[a], useHeight) ? b : a,
-  );
-}
-
-function adviceFor(tone: Tone, user: number[], shape: Shape, calibrated: boolean): Advice | null {
-  const n = user.length;
+function adviceFor(tone: Tone, user: number[], height: number | null): Advice | null {
   const low = Math.min(...user);
-  const lowAt = user.indexOf(low) / (n - 1);
+  const lowAt = user.indexOf(low) / (user.length - 1);
   const start = user[0]!;
   const end = user.at(-1)!;
   switch (tone) {
     case 1:
       if (Math.abs(end - start) > 2 || Math.max(...user) - low > 3) return 'keepLevel';
-      return calibrated && shape[0] < TONE_MODEL[1].mean[0] - 2 ? 'speakHigher' : null;
+      return height !== null && height < 0 ? 'speakHigher' : null;
     case 2:
-      if (end - low < 2) return 'raiseEnd';
+      if (end - low < 2.5) return 'raiseEnd';
       return lowAt > 0.6 ? 'riseEarlier' : null;
     case 3:
-      return start - low < 2 || (calibrated && low > -2.5) ? 'goLower' : null;
+      return start - low < 2 || (height !== null && low > -2.5) ? 'goLower' : null;
     case 4:
-      if (start - end < 3) return 'fallMore';
-      return calibrated && start < 0 ? 'startHigher' : null;
+      if (start - end < 4) return 'fallMore';
+      return height !== null && start < 1 ? 'startHigher' : null;
   }
 }
 
+/** Voiced contour of a syllable at a fixed number of points, or null if there is too little. */
+export function syllableContour(points: ContourPoint[]): number[] | null {
+  if (points.filter((p) => p.st !== null).length < MIN_VOICED_FRAMES) return null;
+  return resampleVoiced(points, SAMPLES);
+}
+
 /**
- * Scores one syllable against a tone.
- *
- * `centerHz` is the middle of the speaker's range (see `speakerCenter`). Without it a lone
- * syllable's height is unknowable, so only the shape is judged, which is noticeably weaker:
- * a low level third tone then looks like a first tone.
+ * Scores one resampled syllable contour. With `useHeight`, `user` must be relative to the middle
+ * of the speaker's range; without it only the shape is judged.
  */
-export function scoreTone(
-  contour: Contour,
+export function scoreSyllable(
+  user: number[],
   tone: Tone,
-  centerHz: number | null = null,
-  n = 50,
-): ToneScore | null {
-  const relative = resampleVoiced(contour.points, n);
-  if (relative.length === 0 || contour.refHz === null) return null;
-
-  const calibrated = centerHz !== null;
-  const offset = calibrated ? hzToSemitones(contour.refHz, centerHz) : 0;
-  const user = relative.map((v) => v + offset);
+  position: Position,
+  useHeight: boolean,
+): ToneScore {
   const shape = shapeOf(user);
+  const costOf = (stats: ToneStats) => cost(shape, stats, useHeight);
+  const model = TONE_MODEL[position];
 
-  const variants = tone === 3 ? [TONE_MODEL[3], FULL_THIRD] : [TONE_MODEL[tone]];
-  const target = variants.reduce((a, b) =>
-    cost(shape, b, calibrated) < cost(shape, a, calibrated) ? b : a,
-  );
-  const z = deviations(shape, target, calibrated);
+  // Alone, a third tone may dip and rise or just stay low, as it does inside words. The low one
+  // is accepted when asked for, but not offered as a guess: it resembles other tones too much.
+  const variants =
+    tone === 3 && position === 'alone' ? [model[3], TONE_MODEL.first[3]] : [model[tone]];
+  const target = variants.reduce((a, b) => (costOf(b) < costOf(a) ? b : a));
+  const rival = TONES.reduce((a, b) => (costOf(model[b]) < costOf(model[a]) ? b : a));
+  const margin = costOf(target) - costOf(model[rival]);
+  const closest = margin <= 0 ? tone : rival;
+
+  const z = deviations(shape, target, useHeight);
   const distance = Math.sqrt(z.reduce((s, v) => s + v * v, 0) / z.length);
-
-  let closest = closestTone(shape, calibrated);
-  if (
-    closest !== tone &&
-    cost(shape, target, calibrated) <= cost(shape, TONE_MODEL[closest], calibrated)
-  )
-    closest = tone;
-
   const verdict: Verdict =
-    closest === tone && distance < 1.5
-      ? 'great'
-      : (closest === tone && distance < 2.5) || distance < 1.2
-        ? 'close'
-        : 'off';
+    margin > CRITICISE_MARGIN || distance > ALIEN_DISTANCE
+      ? 'off'
+      : closest === tone && distance < 1.5
+        ? 'great'
+        : 'close';
 
-  const height = calibrated ? target.mean[0] : shape[0];
+  const [height, slope, bend] = target.mean;
   return {
     tone,
     closest,
     verdict,
     distance,
-    advice: verdict === 'great' ? null : adviceFor(tone, user, shape, calibrated),
+    advice: verdict === 'great' ? null : adviceFor(tone, user, useHeight ? shape[0] : null),
     rise: user.at(-1)! - user[0]!,
     user,
-    reference: contourFromShape([height, target.mean[1], target.mean[2], target.mean[3]], n),
-    calibrated,
+    reference: contourFromShape([useHeight ? height : shape[0], slope, bend], user.length),
+    calibrated: useHeight,
   };
+}
+
+/**
+ * Scores a syllable said on its own.
+ *
+ * `centerHz` is the middle of the speaker's range (see `speakerCenter`). Without it a lone
+ * syllable's height is unknowable, so only the shape is judged.
+ */
+export function scoreTone(
+  contour: Contour,
+  tone: Tone,
+  centerHz: number | null = null,
+): ToneScore | null {
+  const relative = syllableContour(contour.points);
+  if (relative === null || contour.refHz === null) return null;
+  const offset = centerHz === null ? 0 : hzToSemitones(contour.refHz, centerHz);
+  return scoreSyllable(
+    relative.map((v) => v + offset),
+    tone,
+    'alone',
+    centerHz !== null,
+  );
 }
 
 /** Mean pitch of the speaker's recent recordings, Hz, grouped by the tone they were practising. */
@@ -144,8 +161,9 @@ export type PitchHistory = Partial<Record<Tone, number[]>>;
 
 /** Average pitch of a contour on the semitone scale, Hz. */
 export function meanPitch(contour: Contour): number | null {
-  const mean = shapeOf(resampleVoiced(contour.points, 50))[0];
-  return contour.refHz === null || Number.isNaN(mean) ? null : contour.refHz * 2 ** (mean / 12);
+  const samples = syllableContour(contour.points);
+  if (samples === null || contour.refHz === null) return null;
+  return contour.refHz * 2 ** (shapeOf(samples)[0] / 12);
 }
 
 /**

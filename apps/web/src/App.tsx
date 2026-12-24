@@ -4,6 +4,7 @@ import { NavLink, Route, Routes } from 'react-router';
 import { LANGUAGES } from './i18n';
 import { Placeholder } from './pages/Placeholder';
 import { TonesPage } from './tones/TonesPage';
+import { WordsPage } from './words/WordsPage';
 
 /** Microphone self-check that saves takes to disk; exists only on the dev server. */
 const CheckPage = import.meta.env.DEV ? lazy(() => import('./check/CheckPage')) : null;
@@ -21,6 +22,7 @@ export function App() {
           <NavLink to="/" end>
             {t('nav.tones')}
           </NavLink>
+          <NavLink to="/words">{t('nav.words')}</NavLink>
           <NavLink to="/reading">{t('nav.reading')}</NavLink>
           <NavLink to="/review">{t('nav.review')}</NavLink>
         </nav>
@@ -39,6 +41,7 @@ export function App() {
       <main id="main">
         <Routes>
           <Route path="/" element={<TonesPage />} />
+          <Route path="/words" element={<WordsPage />} />
           <Route path="/reading" element={<Placeholder textKey="soon.reading" />} />
           <Route path="/review" element={<Placeholder textKey="soon.review" />} />
           {CheckPage && (
@@ -53,6 +56,11 @@ export function App() {
           )}
         </Routes>
       </main>
+      <footer className="muted">
+        {t('app.audioCredit')} <a href="https://github.com/hugolpz/audio-cmn">Audio-CMN</a> (Chen
+        Wang, Yue Tan, Nicolas Vion, Hugo Pierre Lopez),{' '}
+        <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>
+      </footer>
     </>
   );
 }

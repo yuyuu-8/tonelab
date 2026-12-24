@@ -220,3 +220,63 @@ h1 {
 .check-state.on {
   color: var(--accent);
 }
+
+footer {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 0 20px 32px;
+  font-size: 0.8rem;
+}
+footer a {
+  color: inherit;
+}
+.word-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 16px 0;
+}
+.word-picker .chip {
+  min-width: 0;
+  padding: 6px 10px;
+}
+.word-picker .hanzi {
+  font-size: 1.1rem;
+}
+.word-prompt {
+  font-size: 1.4rem;
+  margin: 8px 0;
+}
+.word-prompt .hanzi {
+  font-size: 2.4rem;
+}
+.listen {
+  padding: 11px 18px;
+  border-radius: 999px;
+  border: 1px solid var(--grid);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+.listen:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.syllables {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+.syllable {
+  border: 1px solid var(--grid);
+  border-radius: var(--radius);
+  padding: 12px;
+}
+.syllable .hanzi {
+  font-size: 1.6rem;
+}
+.syllable.off {
+  border-color: var(--accent);
+}

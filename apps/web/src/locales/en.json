@@ -1,10 +1,12 @@
 {
   "app": {
     "name": "Tonelab",
-    "skip": "Skip to content"
+    "skip": "Skip to content",
+    "audioCredit": "Native recordings and scoring data:"
   },
   "nav": {
     "tones": "Tones",
+    "words": "Words",
     "reading": "Reading",
     "review": "Review",
     "language": "Interface language"
@@ -38,7 +40,20 @@
       "startHigher": "Start higher.",
       "goLower": "Let your voice go lower.",
       "speakHigher": "The first tone should sit higher in your voice."
-    }
+    },
+    "listen": "Listen"
+  },
+  "words": {
+    "title": "Tones in words",
+    "hint": "Listen to the speaker, press Record and say the word in one go. Recording stops by itself.",
+    "pick": "Word to practise",
+    "next": "Next word",
+    "sandhi": "The dictionary tones are {{from}}, but the word is said {{to}}.",
+    "neutral": "neutral tone",
+    "neutralUngraded": "Light tone, not graded.",
+    "unmeasured": "Could not measure the pitch, so this syllable is not graded.",
+    "unsplit": "Could not tell the syllables apart, so there is no grade. Speak a little more clearly, without a pause.",
+    "canvasResult": "Pitch plot: your word over the reference."
   },
   "soon": {
     "reading": "Reading with HSK highlighting arrives in stage 4.",

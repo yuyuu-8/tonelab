@@ -1,89 +1,116 @@
 /**
- * Fits the tone model to the macOS "Tingting" (zh_CN) voice. macOS only.
+ * Fits the tone model to human recordings extracted by `corpus`.
  * Run: pnpm --filter @tonelab/pitch fit
  *
- * Writes src/tone-model.generated.ts, and contours (numbers only, no audio) of Tingting and of
- * "Meijia" (zh_TW) to test/fixtures. Meijia is never used for fitting: she is the held-out voice.
+ * Writes src/tone-model.generated.ts and a sample of held-out takes for the tests.
  */
-import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-// Not from index.js: that pulls in the generated file this script creates.
-import { buildContour, type Contour } from '../src/contour.js';
+import { median } from '../src/contour.js';
 import { resampleVoiced } from '../src/resample.js';
-import { shapeOf } from '../src/shape.js';
-import { trackPitch } from '../src/tracker.js';
+import { shapeOf, type Shape } from '../src/shape.js';
+import { splitSyllables } from '../src/syllables.js';
+import { contourOf, corpusFile, framesOf, heldOut, root, spoken, type Take } from './corpus.js';
 
-const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const SYLLABLES = {
-  1: '妈八低优高书天飞听多喝猫',
-  2: '麻拔敌油国人来茶学白鱼名',
-  3: '马把底有好水我你买小米走',
-  4: '骂爸弟又大是去看四菜路坐',
-} as const;
 const TONES = [1, 2, 3, 4] as const;
-/**
- * Added in quadrature to every deviation, semitones. One synthetic voice is far more
- * consistent than people are; without this the model rejects other correct speakers.
- */
-const SD_FLOOR = 1;
+const POSITIONS = ['alone', 'first', 'middle', 'last'] as const;
+/** Added in quadrature to every deviation, semitones: two speakers are more alike than all people. */
+const SD_FLOOR = 0.8;
 
+interface Sample {
+  speaker: Take['speaker'];
+  position: (typeof POSITIONS)[number];
+  tone: number;
+  shape: Shape;
+}
+
+const takes = JSON.parse(readFileSync(corpusFile, 'utf8')) as Take[];
+
+function samplesOf(take: Take): Sample[] {
+  const tones = spoken(take);
+  const n = tones.length;
+  const split = splitSyllables(framesOf(take), contourOf(take), n);
+  // An unsure cut would teach the model halves of two syllables.
+  if (!split || split.minDipDb < 3) return [];
+  return split.syllables.flatMap((points, i) => {
+    if (points.filter((p) => p.st !== null).length < 8) return [];
+    const position = n === 1 ? 'alone' : i === 0 ? 'first' : i === n - 1 ? 'last' : 'middle';
+    const shape = shapeOf(resampleVoiced(points, 50));
+    return [{ speaker: take.speaker, position, tone: tones[i]!, shape }];
+  });
+}
+
+const samples = takes.filter((t) => !heldOut(t)).flatMap(samplesOf);
 const mean = (xs: number[]) => xs.reduce((s, x) => s + x, 0) / xs.length;
-const tmp = mkdtempSync(path.join(tmpdir(), 'tonelab-fit-'));
 
-function speak(voice: string, text: string): Contour {
-  const file = path.join(tmp, 'out.wav');
-  execFileSync('say', ['-v', voice, '-o', file, '--data-format=LEI16@48000', text]);
-  const buf = readFileSync(file);
-  // `say` writes extra chunks before the data, so the header is not the usual 44 bytes.
-  const start = buf.indexOf('data') + 8;
-  const samples = new Float32Array((buf.length - start) >> 1);
-  for (let i = 0; i < samples.length; i++) samples[i] = buf.readInt16LE(start + i * 2) / 0x8000;
-  return buildContour(trackPitch(samples, 48000), { refHz: 200 });
-}
-
-function record(voice: string) {
-  const takes = TONES.flatMap((tone) =>
-    [...SYLLABLES[tone]].map((hanzi) => ({
-      tone,
-      hanzi,
-      st: resampleVoiced(speak(voice, hanzi).points, 50),
-    })),
+/** Middle of each speaker's range, semitones re 200 Hz, as `speakerCenter` defines it. */
+const centerOf = (speaker: Take['speaker']) =>
+  mean(
+    TONES.map((tone) =>
+      mean(
+        samples
+          .filter((s) => s.speaker === speaker && s.position === 'alone' && s.tone === tone)
+          .map((s) => s.shape[0]),
+      ),
+    ),
   );
-  const center = mean(
-    TONES.map((tone) => mean(takes.filter((t) => t.tone === tone).map((t) => mean(t.st)))),
-  );
-  return takes.map((t) => ({ ...t, st: t.st.map((v) => Number((v - center).toFixed(1))) }));
-}
+const centers = { tan: centerOf('tan'), wang: centerOf('wang') };
 
-const fixtures = { tingting: record('Tingting'), meijia: record('Meijia') };
-rmSync(tmp, { recursive: true });
-
-const rows = TONES.map((tone) => {
-  const shapes = fixtures.tingting.filter((t) => t.tone === tone).map((t) => shapeOf(t.st));
-  const means = [0, 1, 2, 3].map((k) => mean(shapes.map((s) => s[k]!)));
-  const sds = means.map((m, k) =>
-    Math.hypot(Math.sqrt(mean(shapes.map((s) => (s[k]! - m) ** 2))), SD_FLOOR),
-  );
-  const list = (xs: number[]) => `[${xs.map((x) => Number(x.toFixed(2))).join(', ')}]`;
-  return `  ${tone}: { mean: ${list(means)}, sd: ${list(sds)} },`;
+const list = (xs: number[]) => `[${xs.map((x) => Number(x.toFixed(2))).join(', ')}]`;
+const blocks = POSITIONS.map((position) => {
+  const rows = TONES.map((tone) => {
+    const shapes = samples
+      .filter((s) => s.position === position && s.tone === tone)
+      .map(({ shape: [h, slope, bend], speaker }) => [h - centers[speaker], slope, bend]);
+    // Median and MAD: a few percent of takes have tracking errors that would inflate a plain SD.
+    const mid = [0, 1, 2].map((k) => median(shapes.map((s) => s[k]!)));
+    const sd = mid.map((m, k) =>
+      Math.hypot(1.4826 * median(shapes.map((s) => Math.abs(s[k]! - m))), SD_FLOOR),
+    );
+    return `    ${tone}: { mean: ${list(mid)}, sd: ${list(sd)} }, // ${shapes.length} syllables`;
+  });
+  return `  ${position}: {\n${rows.join('\n')}\n  },`;
 });
+
 writeFileSync(
   path.join(root, 'src/tone-model.generated.ts'),
   `// Generated by scripts/fit-tone-model.ts. Do not edit by hand.
-import type { Tone, ToneStats } from './score.js';
+// Derived from audio-cmn (CC BY-SA 4.0), see packages/pitch/DATA.md.
+import type { ToneModel } from './score.js';
 
-/** Height, slope, bend and cubic term of each tone, semitones around the middle of the voice. */
-export const TONE_MODEL: Record<Tone, ToneStats> = {
-${rows.join('\n')}
+/** Height, slope and bend of each tone, semitones around the middle of the voice. */
+export const TONE_MODEL: ToneModel = {
+${blocks.join('\n')}
 };
 `,
 );
-const lines = (takes: typeof fixtures.tingting) => takes.map((t) => JSON.stringify(t)).join(',\n');
+
+/** An evenly spread sample, so that every tone and tone pair turns up. */
+const pick = (pool: Take[], count: number) => {
+  const sorted = [...pool].sort((a, b) => (a.tones + a.text < b.tones + b.text ? -1 : 1));
+  return Array.from({ length: count }, (_, i) => sorted[Math.floor((i * sorted.length) / count)]!);
+};
+const unseen = takes.filter(heldOut);
+const fixture = {
+  centersHz: { tan: 200 * 2 ** (centers.tan / 12), wang: 200 * 2 ** (centers.wang / 12) },
+  takes: [
+    ...pick(
+      unseen.filter((t) => t.speaker === 'wang'),
+      60,
+    ),
+    ...pick(
+      unseen.filter((t) => t.speaker === 'tan' && t.text.length === 1),
+      60,
+    ),
+    ...pick(
+      unseen.filter((t) => t.text.length === 2 && t.speaker === 'tan'),
+      120,
+    ),
+  ],
+};
+mkdirSync(path.join(root, 'test/fixtures'), { recursive: true });
 writeFileSync(
-  path.join(root, 'test/fixtures/tts-contours.json'),
-  `{"tingting":[\n${lines(fixtures.tingting)}\n],"meijia":[\n${lines(fixtures.meijia)}\n]}\n`,
+  path.join(root, 'test/fixtures/human-takes.json'),
+  `{"centersHz":${JSON.stringify(fixture.centersHz)},"takes":[\n${fixture.takes.map((t) => JSON.stringify(t)).join(',\n')}\n]}\n`,
 );
-console.log(rows.join('\n'));
+console.log(blocks.join('\n'));

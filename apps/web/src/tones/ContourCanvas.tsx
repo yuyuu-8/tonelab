@@ -1,11 +1,11 @@
-import { buildContour, type PitchFrame, type ToneScore } from '@tonelab/pitch';
+import { buildContour, type PitchFrame, type WordPlot } from '@tonelab/pitch';
 import { useEffect, useRef, type RefObject } from 'react';
 
 interface Props {
   framesRef: RefObject<PitchFrame[]>;
   recording: boolean;
   /** Result to draw once recording has stopped. */
-  comparison: ToneScore | null;
+  plot: WordPlot | null;
   maxSeconds: number;
   label: string;
 }
@@ -35,7 +35,7 @@ function readPalette(el: HTMLElement): Palette {
  * Pitch contour plot. Draws on its own requestAnimationFrame loop from `framesRef`,
  * so live updates never go through React rendering.
  */
-export function ContourCanvas({ framesRef, recording, comparison, maxSeconds, label }: Props) {
+export function ContourCanvas({ framesRef, recording, plot, maxSeconds, label }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -55,9 +55,6 @@ export function ContourCanvas({ framesRef, recording, comparison, maxSeconds, la
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       palette = readPalette(canvas);
     };
-    const observer = new ResizeObserver(resize);
-    observer.observe(canvas);
-    resize();
 
     const y = (st: number) => height / 2 - (st / RANGE_ST) * (height / 2 - 12);
 
@@ -120,23 +117,36 @@ export function ContourCanvas({ framesRef, recording, comparison, maxSeconds, la
           palette.user,
           3,
         );
-        raf = requestAnimationFrame(frame);
-      } else if (comparison) {
+        schedule();
+      } else if (plot) {
         // Result: zoom onto the voiced span, template underneath, user on top.
-        const n = comparison.user.length;
+        const n = plot.user.length;
         const pad = 24;
         const x = (i: number) => pad + (i / (n - 1)) * (width - 2 * pad);
-        drawSeries(comparison.reference, x, palette.reference, 10, []);
-        drawSeries(comparison.user, x, palette.user, 3);
+        drawSeries(plot.reference, x, palette.reference, 10, []);
+        drawSeries(plot.user, x, palette.user, 3);
       }
     };
-    raf = requestAnimationFrame(frame);
+    const schedule = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(frame);
+    };
+
+    // Resizing clears a canvas, and the observer also fires once right after `observe`,
+    // so a finished result has to be drawn again every time.
+    const observer = new ResizeObserver(() => {
+      resize();
+      schedule();
+    });
+    observer.observe(canvas);
+    resize();
+    schedule();
 
     return () => {
       cancelAnimationFrame(raf);
       observer.disconnect();
     };
-  }, [framesRef, recording, comparison, maxSeconds]);
+  }, [framesRef, recording, plot, maxSeconds]);
 
   return <canvas ref={canvasRef} className="contour" role="img" aria-label={label} />;
 }

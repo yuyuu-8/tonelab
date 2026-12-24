@@ -159,7 +159,7 @@ export default function CheckPage() {
       <ContourCanvas
         framesRef={mic.framesRef}
         recording={recording}
-        comparison={comparison}
+        plot={comparison}
         maxSeconds={mic.maxSeconds}
         label="График высоты голоса последней попытки"
       />

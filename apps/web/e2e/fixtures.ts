@@ -10,8 +10,14 @@ export const GLIDES = {
   falling: { from: 280, to: 150 },
 } as const;
 
+/** 高兴 (tones 1 + 4): two glides with a silent consonant between them. */
+export const WORD = [
+  { from: 271, to: 271 },
+  { from: 246, to: 162 },
+] as const;
+
 /** Launch options that make Chrome's microphone play `fixture` once, starting when the page opens it. */
-export const fakeMic = (fixture: keyof typeof GLIDES) => ({
+export const fakeMic = (fixture: keyof typeof GLIDES | 'word') => ({
   launchOptions: {
     args: [
       '--use-fake-ui-for-media-stream',

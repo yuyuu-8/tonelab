@@ -1,20 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildContour,
-  closestTone,
   contourFromShape,
   glide,
   resampleVoiced,
   scoreTone,
+  scoreWord,
   shapeOf,
   speakerCenter,
   synthVoice,
   TONES,
   trackPitch,
   type Contour,
+  type PitchFrame,
   type Tone,
+  type WordTone,
 } from '../src/index.js';
-import fixtures from './fixtures/tts-contours.json' with { type: 'json' };
+import { TONE_MODEL } from '../src/tone-model.generated.js';
+import human from './fixtures/human-takes.json' with { type: 'json' };
 
 /** A contour already expressed around a 200 Hz speaker centre. */
 const contour = (st: number[]): Contour => ({
@@ -52,24 +55,94 @@ describe('shape', () => {
   });
 });
 
-describe('scoring native-like speech', () => {
-  const accuracy = (takes: typeof fixtures.meijia, useHeight: boolean) =>
-    takes.filter((t) => closestTone(shapeOf(t.st), useHeight) === t.tone).length / takes.length;
+/** Held-out recordings of two native speakers; none of them was used to fit the model. */
+describe('native speech', () => {
+  const load = (length: number) =>
+    human.takes
+      .filter((t) => t.tones.length === length && !t.tones.startsWith('5'))
+      .map((take) => {
+        const frames: PitchFrame[] = take.hz.map((hz, i) => ({
+          t: i / 100,
+          hz: hz || null,
+          rms: 10 ** (take.db[i]! / 20),
+          aperiodicity: 0,
+        }));
+        const center = human.centersHz[take.speaker as 'tan' | 'wang'];
+        // Fixture words contain no 不 or 一 whose tone would change; 3+3 is the only sandhi.
+        const tones = [...take.tones.replace('33', '23')].map((d) => Number(d) as WordTone);
+        return { frames, contour: buildContour(frames), tones, center, text: take.text };
+      })
+      .filter(({ text }) => !/[不一]/.test(text));
 
-  it('recognises the voice the model was fitted to', () => {
-    expect(accuracy(fixtures.tingting, true)).toBeGreaterThanOrEqual(0.85);
+  it('recognises isolated syllables', () => {
+    const scores = load(1).map((t) => scoreTone(t.contour, t.tones[0] as Tone, t.center)!);
+    const share = (test: (s: (typeof scores)[number]) => boolean) =>
+      scores.filter((s) => s && test(s)).length / scores.length;
+    expect(share((s) => s.closest === s.tone)).toBeGreaterThan(0.85);
+    expect(share((s) => s.verdict === 'off')).toBeLessThan(0.1);
   });
-  it('recognises a voice it has never seen', () => {
-    expect(accuracy(fixtures.meijia, true)).toBeGreaterThanOrEqual(0.85);
+
+  it.each([true, false])('grades words fairly (voice calibrated: %s)', (calibrated) => {
+    let graded = 0;
+    let falseAlarms = 0;
+    let asked = 0;
+    let caught = 0;
+    for (const { frames, contour, tones, center } of load(2)) {
+      const run = (ts: WordTone[]) => scoreWord(frames, contour, ts, calibrated ? center : null)!;
+      run(tones).syllables.forEach((score, i) => {
+        if (!score) return;
+        graded++;
+        if (score.verdict === 'off') falseAlarms++;
+        for (const wrong of TONES.filter((t) => t !== score.tone)) {
+          asked++;
+          if (run(tones.with(i, wrong)).syllables[i]?.verdict === 'off') caught++;
+        }
+      });
+    }
+    expect(graded).toBeGreaterThan(170);
+    expect(falseAlarms / graded).toBeLessThan(0.08);
+    expect(caught / asked).toBeGreaterThan(calibrated ? 0.85 : 0.75);
   });
-  it('is weaker, but useful, without the speaker register', () => {
-    expect(accuracy(fixtures.meijia, false)).toBeGreaterThanOrEqual(0.7);
+});
+
+describe('scoreWord', () => {
+  /** Two synthetic syllables, `gapDb` below them in between. */
+  const twoSyllables = (first: number[], second: number[], gapDb: number) => {
+    const frame = (st: number | null, db: number, i: number): PitchFrame => ({
+      t: i / 100,
+      hz: st === null ? null : 200 * 2 ** (st / 12),
+      rms: 10 ** (db / 20),
+      aperiodicity: 0,
+    });
+    const gap = Array.from({ length: 4 }, () => [gapDb < 10 ? 2 : null, -20 - gapDb] as const);
+    const cells = [
+      ...first.map((v) => [v, -20] as const),
+      ...gap,
+      ...second.map((v) => [v, -20] as const),
+    ];
+    const frames = cells.map(([st, db], i) => frame(st, db, i));
+    return { frames, contour: buildContour(frames) };
+  };
+  const native = (position: 'first' | 'last', tone: Tone) =>
+    contourFromShape(TONE_MODEL[position][tone].mean, 25);
+
+  it('grades each syllable and blames the wrong one', () => {
+    const { frames, contour: c } = twoSyllables(native('first', 1), native('last', 4), 20);
+    const right = scoreWord(frames, c, [1, 4], 200)!;
+    expect(right.syllables.map((s) => s!.verdict)).toEqual(['great', 'great']);
+    const wrong = scoreWord(frames, c, [1, 1], 200)!;
+    expect(wrong.syllables.map((s) => s!.verdict)).toEqual(['great', 'off']);
+    expect(wrong.syllables[1]!.closest).toBe(4);
+    expect(wrong.plot.user).toHaveLength(wrong.plot.reference.length);
   });
-  it('rarely tells the unseen voice that a correct tone is off', () => {
-    const verdicts = fixtures.meijia.map(
-      (t) => scoreTone(contour(t.st), t.tone as Tone, 200)!.verdict,
-    );
-    expect(verdicts.filter((v) => v === 'off').length / verdicts.length).toBeLessThan(0.15);
+
+  it('does not grade neutral tones or a word it cannot split', () => {
+    const clear = twoSyllables(native('first', 1), native('last', 4), 20);
+    expect(scoreWord(clear.frames, clear.contour, [1, 5], 200)!.syllables[1]).toBeNull();
+    const smooth = twoSyllables(native('first', 1), native('last', 4), 0);
+    const score = scoreWord(smooth.frames, smooth.contour, [1, 4], 200)!;
+    expect(score.separated).toBe(false);
+    expect(score.syllables).toEqual([null, null]);
   });
 });
 
@@ -84,8 +157,8 @@ describe('scoreTone', () => {
   });
 
   it('accepts both the low and the dipping third tone', () => {
-    const dipping = contourFromShape([-2.4, 2, 3.5, 0], 50);
-    expect(scoreTone(contour(line(-3, -5)), 3, 200)!.verdict).not.toBe('off');
+    const dipping = contourFromShape([-4.5, 0.5, 4], 50);
+    expect(scoreTone(contour(line(-1, -5.5)), 3, 200)!.verdict).not.toBe('off');
     expect(scoreTone(contour(dipping), 3, 200)!.verdict).toBe('great');
   });
 

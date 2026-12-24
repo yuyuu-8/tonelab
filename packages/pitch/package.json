@@ -11,7 +11,9 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.bench.json",
     "test": "vitest run",
     "bench": "tsx bench/tracker.ts",
-    "fit": "tsx scripts/fit-tone-model.ts"
+    "corpus": "tsx scripts/extract-corpus.ts",
+    "fit": "tsx scripts/fit-tone-model.ts",
+    "evaluate": "tsx scripts/evaluate.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
