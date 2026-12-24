@@ -6,6 +6,7 @@
   --muted: #646b78;
   --grid: #d9dbe0;
   --accent: #d63a47;
+  --on-accent: #ffffff;
   --reference: rgba(100, 110, 130, 0.35);
   --radius: 12px;
   font-family:
@@ -26,6 +27,7 @@
     --muted: #9aa1ae;
     --grid: #30343d;
     --accent: #ff6b74;
+    --on-accent: #1a0d0f;
     --reference: rgba(160, 170, 190, 0.3);
   }
 }
@@ -150,7 +152,7 @@ h1 {
   border-radius: 999px;
   border: 0;
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   font-weight: 600;
   cursor: pointer;
 }
@@ -457,7 +459,7 @@ footer a {
   padding: 1px 7px;
   border-radius: 999px;
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   font-size: 0.75rem;
 }
 .word-card .listen {
