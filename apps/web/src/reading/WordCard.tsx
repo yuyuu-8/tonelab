@@ -1,15 +1,20 @@
 import type { Gloss, WordLevel } from '@tonelab/reading';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { AddToDeck } from '../review/AddToDeck';
+import type { WordContext } from '../review/context';
 import { lookUp } from './dictionary';
+import { Glosses } from './Glosses';
 
 export function WordCard({
   word,
   level,
+  context,
   onClose,
 }: {
   word: string;
   level: WordLevel;
+  context: WordContext;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -42,16 +47,11 @@ export function WordCard({
         </span>
       </p>
       {glosses === 'error' && <p className="warn">{t('reading.dictionaryError')}</p>}
-      {Array.isArray(glosses) && !glosses.length && <p>{t('reading.noGloss')}</p>}
       {Array.isArray(glosses) && (
-        <dl>
-          {glosses.map(([pinyin, meanings]) => (
-            <div key={pinyin}>
-              <dt>{pinyin}</dt>
-              <dd lang="en">{meanings.join('; ')}</dd>
-            </div>
-          ))}
-        </dl>
+        <>
+          <Glosses glosses={glosses} />
+          {glosses.length > 0 && <AddToDeck word={word} glosses={glosses} context={context} />}
+        </>
       )}
     </aside>
   );

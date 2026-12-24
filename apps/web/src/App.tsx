@@ -2,16 +2,19 @@ import { lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NavLink, Route, Routes } from 'react-router';
 import { LANGUAGES } from './i18n';
-import { Placeholder } from './pages/Placeholder';
 import { ReadingPage } from './reading/ReadingPage';
+import { useQueue } from './review/useDeck';
 import { TonesPage } from './tones/TonesPage';
 import { WordsPage } from './words/WordsPage';
 
+/** Loaded on demand: the scheduler is needed only here. */
+const ReviewPage = lazy(() => import('./review/ReviewPage'));
 /** Microphone self-check that saves takes to disk; exists only on the dev server. */
 const CheckPage = import.meta.env.DEV ? lazy(() => import('./check/CheckPage')) : null;
 
 export function App() {
   const { t, i18n } = useTranslation();
+  const { queue } = useQueue();
   return (
     <>
       <a className="skip" href="#main">
@@ -25,7 +28,14 @@ export function App() {
           </NavLink>
           <NavLink to="/words">{t('nav.words')}</NavLink>
           <NavLink to="/reading">{t('nav.reading')}</NavLink>
-          <NavLink to="/review">{t('nav.review')}</NavLink>
+          <NavLink to="/review">
+            {t('nav.review')}
+            {queue.length > 0 && (
+              <span className="badge" aria-label={t('review.left', { count: queue.length })}>
+                {queue.length}
+              </span>
+            )}
+          </NavLink>
         </nav>
         <select
           aria-label={t('nav.language')}
@@ -44,7 +54,14 @@ export function App() {
           <Route path="/" element={<TonesPage />} />
           <Route path="/words" element={<WordsPage />} />
           <Route path="/reading" element={<ReadingPage />} />
-          <Route path="/review" element={<Placeholder textKey="soon.review" />} />
+          <Route
+            path="/review"
+            element={
+              <Suspense>
+                <ReviewPage />
+              </Suspense>
+            }
+          />
           {CheckPage && (
             <Route
               path="/check"

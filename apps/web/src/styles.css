@@ -419,11 +419,11 @@ footer a {
 .word-card .hanzi {
   font-size: 1.8rem;
 }
-.word-card dl,
-.word-card dd {
+.glosses,
+.glosses dd {
   margin: 4px 0 0;
 }
-.word-card dt {
+.glosses dt {
   font-weight: 600;
 }
 .word-card .close {
@@ -449,5 +449,93 @@ footer a {
   }
   .topbar select {
     margin-left: auto;
+  }
+}
+
+.badge {
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 0.75rem;
+}
+.word-card .listen {
+  margin-top: 10px;
+  padding: 7px 14px;
+}
+.review-card {
+  margin: 12px 0 16px;
+  padding: 24px 20px;
+  text-align: center;
+  background: var(--surface);
+  border: 1px solid var(--grid);
+  border-radius: var(--radius);
+}
+.review-word {
+  margin: 0;
+  font-size: 3.4rem;
+}
+.review-context {
+  margin: 8px 0 20px;
+  font-size: 1.2rem;
+  line-height: 1.7;
+}
+.review-context mark {
+  color: inherit;
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  border-radius: 4px;
+}
+.grades {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px;
+  margin-top: 20px;
+}
+.grade {
+  display: grid;
+  gap: 2px;
+  padding: 10px;
+  border: 1px solid var(--grid);
+  border-radius: var(--radius);
+  background: var(--bg);
+  cursor: pointer;
+}
+.grade.main {
+  border-color: var(--accent);
+}
+.grade small {
+  color: var(--muted);
+}
+.deck {
+  margin: 20px 0;
+}
+.deck summary {
+  cursor: pointer;
+}
+.deck ul {
+  padding: 0;
+  list-style: none;
+}
+.deck li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--grid);
+}
+.deck li .muted {
+  flex: 1;
+  min-width: 0;
+}
+.deck li .hanzi {
+  font-size: 1.3rem;
+}
+.deck li .listen {
+  padding: 6px 12px;
+}
+@media (hover: none) {
+  .keys {
+    display: none;
   }
 }

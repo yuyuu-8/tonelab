@@ -101,7 +101,32 @@
       "failed": "Could not simplify the text. Try again."
     }
   },
-  "soon": {
-    "review": "Spaced repetition (FSRS) arrives in stage 5."
+  "review": {
+    "title": "Review",
+    "add": "Add to review",
+    "added": "In review. Remove",
+    "inDeck": "You are already reviewing this word.",
+    "left_one": "{{count}} card left today",
+    "left_other": "{{count}} cards left today",
+    "show": "Show the answer",
+    "howWell": "How well did you remember?",
+    "grade": {
+      "again": "Forgot",
+      "hard": "Hard",
+      "good": "Good",
+      "easy": "Easy"
+    },
+    "keys": "Keys: 1–4 to answer, Space for “Good”.",
+    "undo": "Undo the last answer",
+    "done": "That is all for today.",
+    "empty": "No cards yet. Open a text, click an unknown word and add it to review.",
+    "waiting": "New words waiting their turn: {{count}}. At most {{max}} are added a day.",
+    "next": "Next review: {{date}}.",
+    "toReading": "Go to reading",
+    "all": "All words: {{count}}",
+    "remove": "Delete",
+    "removeWord": "Delete {{word}} and its review progress",
+    "local": "Cards are stored only in this browser.",
+    "storageError": "The browser does not let the cards be saved. Check whether private mode is on."
   }
 }

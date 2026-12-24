@@ -1,13 +1,7 @@
-import {
-  analyze,
-  coverage,
-  HSK_LEVELS,
-  type HskLevel,
-  type Lexicon,
-  type Token,
-} from '@tonelab/reading';
+import { analyze, coverage, HSK_LEVELS, type HskLevel, type Lexicon } from '@tonelab/reading';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { contextOf } from '../review/context';
 import { AnnotatedText, bucketOf } from './AnnotatedText';
 import {
   canSimplify,
@@ -138,7 +132,7 @@ function Reader({
   const [simplified, setSimplified] = useState<Simplified | null>(null);
   const [showOriginal, setShowOriginal] = useState(false);
   const [status, setStatus] = useState<'idle' | 'busy' | SimplifyError>('idle');
-  const [picked, setPicked] = useState<Token | null>(null);
+  const [picked, setPicked] = useState<number | null>(null);
   const request = useRef<AbortController | null>(null);
   useEffect(() => () => request.current?.abort(), []);
 
@@ -164,6 +158,7 @@ function Reader({
     setPicked(null);
   };
 
+  const pickedToken = picked === null ? null : tokens[picked];
   const tooLong = text.trim().length > MAX_SIMPLIFY;
   return (
     <div onKeyDown={(e) => e.key === 'Escape' && setPicked(null)}>
@@ -183,7 +178,13 @@ function Reader({
 
       <div className="controls">
         {simplified ? (
-          <button className="record" onClick={() => setShowOriginal(!showOriginal)}>
+          <button
+            className="record"
+            onClick={() => {
+              setShowOriginal(!showOriginal);
+              setPicked(null);
+            }}
+          >
             {t(showOriginal ? 'reading.showSimplified' : 'reading.showOriginal')}
           </button>
         ) : (
@@ -212,11 +213,12 @@ function Reader({
         {simplified && !showOriginal && <p>{t('reading.machineMade')}</p>}
       </div>
 
-      {picked?.level && (
+      {picked !== null && pickedToken?.level && (
         <WordCard
-          key={picked.text}
-          word={picked.text}
-          level={picked.level}
+          key={picked}
+          word={pickedToken.text}
+          level={pickedToken.level}
+          context={contextOf(tokens, picked)}
           onClose={() => setPicked(null)}
         />
       )}

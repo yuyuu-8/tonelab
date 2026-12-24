@@ -18,7 +18,7 @@ export const AnnotatedText = memo(function AnnotatedText({
 }: {
   tokens: Token[];
   target: HskLevel;
-  onPick: (token: Token) => void;
+  onPick: (index: number) => void;
 }) {
   // Browsers may break a line between a button and the text after it, so a word holds on to it.
   const closingAfter = (i: number) => {
@@ -34,7 +34,7 @@ export const AnnotatedText = memo(function AnnotatedText({
             <button
               className={isAbove(token.level, target) ? 'token above' : 'token'}
               data-level={bucketOf(token.level)}
-              onClick={() => onPick(token)}
+              onClick={() => onPick(i)}
             >
               {token.text}
             </button>
