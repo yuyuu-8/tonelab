@@ -2,3 +2,5 @@ pnpm-lock.yaml
 dist
 packages/pitch/test/fixtures
 packages/reading/data
+apps/web/.server
+.vercel

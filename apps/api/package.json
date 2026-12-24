@@ -9,7 +9,8 @@
     "build": "esbuild src/main.ts --bundle --platform=node --target=node22 --format=esm --sourcemap --outdir=dist --external:fastify --external:pg",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "evaluate": "tsx --env-file-if-exists=../../.env scripts/evaluate-simplify.ts"
+    "evaluate": "tsx --env-file-if-exists=../../.env scripts/evaluate-simplify.ts",
+    "build:vercel": "esbuild src/vercel.ts --bundle --platform=node --target=node22 --format=cjs --loader:.txt=text --external:pg-native --outfile=../web/.server/vercel.cjs"
   },
   "dependencies": {
     "@tonelab/reading": "workspace:*",

@@ -18,6 +18,8 @@ export interface AppDeps {
   /** Protects the provider's quota and the budget. */
   dailyRewrites?: number;
   logger?: boolean;
+  /** Take the client address from X-Forwarded-For; only behind a proxy that sets it itself. */
+  trustProxy?: boolean;
 }
 
 interface SimplifyBody {
@@ -38,8 +40,8 @@ const simplifySchema = {
 };
 
 export function buildApp(deps: AppDeps) {
-  const { db, llm, store, lexicon, dailyRewrites = 45, logger = false } = deps;
-  const app = Fastify({ logger, bodyLimit: 32 * 1024 });
+  const { db, llm, store, lexicon, dailyRewrites = 45, logger = false, trustProxy = false } = deps;
+  const app = Fastify({ logger, trustProxy, bodyLimit: 32 * 1024 });
 
   /** Liveness: the process is up. Never touches dependencies. */
   app.get('/health', async () => ({ status: 'ok' }));
