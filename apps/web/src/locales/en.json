@@ -1,5 +1,8 @@
 {
-  "app": { "name": "Tonelab", "skip": "Skip to content" },
+  "app": {
+    "name": "Tonelab",
+    "skip": "Skip to content"
+  },
   "nav": {
     "tones": "Tones",
     "reading": "Reading",
@@ -20,8 +23,22 @@
     "denied": "Microphone access is blocked. Allow it in the site settings and try again.",
     "error": "Could not start the microphone. See the browser console for details.",
     "noVoice": "No voice detected. Speak louder or closer to the microphone.",
-    "verdict": { "great": "Great.", "close": "Close.", "off": "Doesn't sound like this tone." },
-    "details": "Distance from reference {{rmse}} st, start to end {{rise}} st."
+    "verdict": {
+      "great": "Great.",
+      "close": "Close.",
+      "off": "Not this tone yet."
+    },
+    "soundsLike": "Sounds more like tone {{n}}.",
+    "calibration": "Judged by shape only so far. Record tones {{tones}} too, so the trainer learns your pitch range.",
+    "advice": {
+      "raiseEnd": "The second tone did not rise: finish clearly higher.",
+      "riseEarlier": "The rise came too late: start lifting from the middle of the syllable.",
+      "fallMore": "The fourth tone did not fall: start high and drop sharply.",
+      "keepLevel": "Hold your pitch level, no rise or fall.",
+      "startHigher": "Start higher.",
+      "goLower": "Let your voice go lower.",
+      "speakHigher": "The first tone should sit higher in your voice."
+    }
   },
   "soon": {
     "reading": "Reading with HSK highlighting arrives in stage 4.",

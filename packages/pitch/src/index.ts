@@ -3,6 +3,7 @@ export { BiquadLowpass, Decimator } from './filters.js';
 export { PitchTracker, trackPitch, type PitchFrame, type PitchTrackerOptions } from './tracker.js';
 export {
   buildContour,
+  extendRuns,
   fixOctaveJumps,
   gateSilence,
   hzToSemitones,
@@ -13,12 +14,19 @@ export {
   type ContourOptions,
   type ContourPoint,
 } from './contour.js';
-export {
-  alignToMean,
-  CHAO_KEYFRAMES,
-  SEMITONES_PER_CHAO_LEVEL,
-  toneTemplate,
-  type Tone,
-} from './chao.js';
 export { encodeWav, glide, synthVoice, type SynthOptions } from './synth.js';
-export { compareToTone, resampleVoiced, type ToneComparison } from './compare.js';
+export { resampleVoiced } from './resample.js';
+export { contourFromShape, shapeOf, type Shape } from './shape.js';
+export {
+  closestTone,
+  meanPitch,
+  scoreTone,
+  speakerCenter,
+  TONES,
+  type Advice,
+  type PitchHistory,
+  type Tone,
+  type ToneScore,
+  type ToneStats,
+  type Verdict,
+} from './score.js';

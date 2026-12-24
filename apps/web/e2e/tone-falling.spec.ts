@@ -12,3 +12,15 @@ test('a falling voice is shown as a fall and accepted as tone 4', async ({ page 
   expect(Number(await result.getAttribute('data-rise'))).toBeLessThan(-5);
   await expect(result).toContainText(/Отлично|Близко|Great|Close/);
 });
+
+test('once the voice is calibrated, the calibration hint goes away', async ({ page }) => {
+  await page.addInitScript(() => {
+    const history = { 1: [260], 2: [190], 3: [165], 4: [200] };
+    localStorage.setItem('tonelab.pitchHistory', JSON.stringify(history));
+  });
+  await page.goto('/');
+  await page.getByRole('radio', { name: /mà/ }).click();
+  const result = await recordOnce(page);
+  await expect(result).toHaveAttribute('data-closest', '4');
+  await expect(page.getByTestId('calibration')).toHaveCount(0);
+});

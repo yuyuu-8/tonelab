@@ -1,8 +1,9 @@
-import { buildContour, compareToTone, type Tone } from '@tonelab/pitch';
+import { buildContour, scoreTone, type Tone } from '@tonelab/pitch';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMicPitch } from '../audio/useMicPitch';
 import { ContourCanvas } from './ContourCanvas';
+import { useSpeakerRegister } from './useSpeakerRegister';
 
 const TONES: { tone: Tone; hanzi: string; pinyin: string }[] = [
   { tone: 1, hanzi: '妈', pinyin: 'mā' },
@@ -11,13 +12,13 @@ const TONES: { tone: Tone; hanzi: string; pinyin: string }[] = [
   { tone: 4, hanzi: '骂', pinyin: 'mà' },
 ];
 
-/** RMSE thresholds in semitones. Rough until per-syllable scoring lands. */
-const verdictKey = (rmse: number) => (rmse < 1.5 ? 'great' : rmse < 3 ? 'close' : 'off');
-
 export function TonesPage() {
   const { t } = useTranslation();
   const [tone, setTone] = useState<Tone>(2);
-  const mic = useMicPitch();
+  const register = useSpeakerRegister();
+  const mic = useMicPitch({
+    onFinish: ({ frames }) => register.add(tone, buildContour(frames)),
+  });
   const recording = mic.status === 'recording' || mic.status === 'starting';
 
   const contour = useMemo(
@@ -27,8 +28,8 @@ export function TonesPage() {
 
   // Re-score the same recording when another tone is picked.
   const comparison = useMemo(
-    () => (contour ? compareToTone(contour.points, tone) : null),
-    [contour, tone],
+    () => (contour ? scoreTone(contour, tone, register.centerHz) : null),
+    [contour, tone, register.centerHz],
   );
 
   const toggle = () => {
@@ -37,7 +38,6 @@ export function TonesPage() {
   };
 
   const selected = TONES.find((x) => x.tone === tone)!;
-  const verdict = comparison ? verdictKey(comparison.rmse) : null;
 
   return (
     <section className="tones">
@@ -91,18 +91,24 @@ export function TonesPage() {
         {mic.status === 'denied' && <p className="warn">{t('tones.denied')}</p>}
         {mic.status === 'error' && <p className="warn">{t('tones.error')}</p>}
         {contour && !comparison && <p className="warn">{t('tones.noVoice')}</p>}
-        {comparison && verdict && (
-          <p
-            data-testid="result"
-            data-rise={comparison.rise.toFixed(2)}
-            data-rmse={comparison.rmse.toFixed(2)}
-          >
-            <strong>{t(`tones.verdict.${verdict}`)}</strong>{' '}
-            {t('tones.details', {
-              rmse: comparison.rmse.toFixed(1),
-              rise: (comparison.rise > 0 ? '+' : '') + comparison.rise.toFixed(1),
-            })}
-          </p>
+        {comparison && (
+          <>
+            <p
+              data-testid="result"
+              data-rise={comparison.rise.toFixed(2)}
+              data-distance={comparison.distance.toFixed(2)}
+              data-closest={comparison.closest}
+            >
+              <strong>{t(`tones.verdict.${comparison.verdict}`)}</strong>{' '}
+              {comparison.closest !== tone && t('tones.soundsLike', { n: comparison.closest })}{' '}
+              {comparison.advice && t(`tones.advice.${comparison.advice}`)}
+            </p>
+            {!comparison.calibrated && (
+              <p className="muted" data-testid="calibration">
+                {t('tones.calibration', { tones: register.missing.join(', ') })}
+              </p>
+            )}
+          </>
         )}
       </div>
     </section>

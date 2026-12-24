@@ -8,10 +8,15 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   buildContour,
-  compareToTone,
+  closestTone,
+  meanPitch,
   median,
+  scoreTone,
+  shapeOf,
+  speakerCenter,
   trackPitch,
   type PitchFrame,
+  type PitchHistory,
   type Tone,
 } from '@tonelab/pitch';
 
@@ -35,7 +40,6 @@ function readWav(file: string): Float32Array {
 
 const db = (rms: number) => (rms > 0 ? (20 * Math.log10(rms)).toFixed(0) : '-inf');
 const VOICED_RMS = 0.01;
-const TONES = [1, 2, 3, 4] as const;
 
 const names = readdirSync(dir)
   .filter((f) => f.endsWith('.json') && f !== 'done.json' && f !== 'report.json')
@@ -44,6 +48,16 @@ const first = JSON.parse(readFileSync(path.join(dir, names[0]!), 'utf8')) as Tak
 console.log(`Session: ${dir}`);
 console.log(`Device:  ${first.deviceLabel || '(unknown)'} @ ${first.sampleRate} Hz`);
 console.log(`Browser: ${first.userAgent}\n`);
+
+// The whole session calibrates the speaker's register, as practice does in the app.
+const history: PitchHistory = {};
+for (const file of names) {
+  const { step, frames } = JSON.parse(readFileSync(path.join(dir, file), 'utf8')) as Take;
+  const hz = step.kind === 'tone' ? meanPitch(buildContour(frames)) : null;
+  if (step.kind === 'tone' && hz !== null) (history[step.tone] ??= []).push(hz);
+}
+const centerHz = speakerCenter(history);
+console.log(`Middle of the voice: ${centerHz ? `${centerHz.toFixed(0)} Hz` : 'unknown'}\n`);
 
 const rows: Record<string, unknown>[] = [];
 const charts: string[] = [];
@@ -88,12 +102,9 @@ for (const file of names) {
   const voicedRms = voicedIdx.map((i) => frames[i]!.rms);
 
   const contour = buildContour(frames);
-  const scores = TONES.map((t) => compareToTone(contour.points, t));
   const expected = take.step.tone;
-  const own = scores[expected - 1];
-  const best = scores.every((s) => s)
-    ? TONES.reduce((a, b) => (scores[b - 1]!.rmse < scores[a - 1]!.rmse ? b : a))
-    : null;
+  const own = scoreTone(contour, expected, centerHz);
+  const best = own ? closestTone(shapeOf(own.user), centerHz !== null) : null;
   const st = contour.points.flatMap((p) => (p.st !== null ? [p.st] : []));
 
   // Cross-check: the same audio tracked offline must agree with what the browser tracked live.
@@ -102,7 +113,7 @@ for (const file of names) {
     const offline = buildContour(
       trackPitch(readWav(path.join(dir, `${name}.wav`)), take.sampleRate),
     );
-    const off = compareToTone(offline.points, expected);
+    const off = scoreTone(offline, expected, centerHz);
     if (off && own)
       offlineDiff = Math.sqrt(
         off.user.reduce((s, v, i) => s + (v - own.user[i]!) ** 2, 0) / off.user.length,
@@ -122,9 +133,10 @@ for (const file of names) {
     refHz: contour.refHz ? Math.round(contour.refHz) : '-',
     rangeSt: st.length ? (Math.max(...st) - Math.min(...st)).toFixed(1) : '-',
     rise: own ? own.rise.toFixed(1) : '-',
-    rmse: scores.map((s) => (s ? s.rmse.toFixed(1) : '-')).join(' '),
+    distance: own ? own.distance.toFixed(1) : '-',
+    verdict: own?.verdict ?? '-',
+    advice: own?.advice ?? '',
     best: best ?? '-',
-    ok: best === expected ? 'yes' : 'NO',
     liveVsOffline: Number.isNaN(offlineDiff) ? '-' : offlineDiff.toFixed(2),
   });
 
@@ -139,7 +151,7 @@ for (const file of names) {
         )
         .join(' ');
     // Raw (uncleaned) voiced points over the same span, to see what cleanup hid.
-    const refHz = contour.refHz!;
+    const refHz = centerHz ?? contour.refHz!;
     const dots = span
       ? voicedIdx
           .map((i) => {
@@ -155,16 +167,16 @@ for (const file of names) {
         `<polyline points="${line(own.reference)}" fill="none" stroke="#bbb" stroke-width="8" stroke-linecap="round"/>` +
         `<g fill="#39f" opacity="0.6">${dots}</g>` +
         `<polyline points="${line(own.user)}" fill="none" stroke="#d33" stroke-width="2.5"/></svg>` +
-        `<figcaption>${name}<br>rmse ${own.rmse.toFixed(1)} · rise ${own.rise.toFixed(1)} · best fit: tone ${best} ${best === expected ? '✓' : '✗'}</figcaption></figure>`,
+        `<figcaption>${name}<br>${own.verdict}, distance ${own.distance.toFixed(1)} · rise ${own.rise.toFixed(1)} · best fit: tone ${best} ${best === expected ? '✓' : '✗'}</figcaption></figure>`,
     );
   }
 }
 
 console.table(rows.filter((r) => 'voiced' in r));
 console.log(
-  'rmse column: distance to tone 1 2 3 4 templates, semitones. gaps/octJumps are counted on the raw track.',
+  'distance: deviation from the target tone, in SDs of the reference voice. gaps/octJumps are counted on the raw track.',
 );
-console.log('\nExpected -> best-fitting template:');
+console.log('\nExpected -> closest tone:');
 for (const [key, count] of [...confusion].sort())
   console.log(`  tone ${key.replace('->', ' -> tone ')}: ${count}`);
 

@@ -1,11 +1,11 @@
-import { buildContour, type PitchFrame, type ToneComparison } from '@tonelab/pitch';
+import { buildContour, type PitchFrame, type ToneScore } from '@tonelab/pitch';
 import { useEffect, useRef, type RefObject } from 'react';
 
 interface Props {
   framesRef: RefObject<PitchFrame[]>;
   recording: boolean;
   /** Result to draw once recording has stopped. */
-  comparison: ToneComparison | null;
+  comparison: ToneScore | null;
   maxSeconds: number;
   label: string;
 }

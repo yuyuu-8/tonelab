@@ -10,11 +10,13 @@ test('a rising voice is shown as a rise and fits tone 2 better than tone 4', asy
   await page.getByRole('radio', { name: /má/ }).click();
   const result = await recordOnce(page);
   expect(Number(await result.getAttribute('data-rise'))).toBeGreaterThan(5);
-  const asTone2 = Number(await result.getAttribute('data-rmse'));
+  await expect(result).toHaveAttribute('data-closest', '2');
+  await expect(page.getByTestId('calibration')).toBeVisible();
+  const asTone2 = Number(await result.getAttribute('data-distance'));
 
   // Same recording, scored against tone 4.
   await page.getByRole('radio', { name: /mà/ }).click();
-  const asTone4 = Number(await page.getByTestId('result').getAttribute('data-rmse'));
+  const asTone4 = Number(await page.getByTestId('result').getAttribute('data-distance'));
   expect(asTone4).toBeGreaterThan(asTone2);
 });
 

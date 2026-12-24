@@ -3,14 +3,14 @@
  * Walks through 2 s of silence and three takes of each tone, stops each take by itself,
  * and posts frames + raw audio to the dev server for offline analysis.
  */
-import { buildContour, compareToTone, encodeWav, type Tone } from '@tonelab/pitch';
+import { buildContour, encodeWav, scoreTone, type Tone } from '@tonelab/pitch';
 import { useMemo, useRef, useState } from 'react';
 import { useMicPitch, type FinishedRecording } from '../audio/useMicPitch';
 import { ContourCanvas } from '../tones/ContourCanvas';
 
 type Step = { kind: 'silence' } | { kind: 'tone'; tone: Tone; take: number };
 
-const SYLLABLES: Record<1 | 2 | 3 | 4, { hanzi: string; pinyin: string }> = {
+const SYLLABLES: Record<Tone, { hanzi: string; pinyin: string }> = {
   1: { hanzi: '妈', pinyin: 'mā' },
   2: { hanzi: '麻', pinyin: 'má' },
   3: { hanzi: '马', pinyin: 'mǎ' },
@@ -103,7 +103,7 @@ export default function CheckPage() {
   const comparison = useMemo(() => {
     const previous = STEPS[index - 1];
     if (!mic.lastRecording || previous?.kind !== 'tone') return null;
-    return compareToTone(buildContour(mic.lastRecording).points, previous.tone);
+    return scoreTone(buildContour(mic.lastRecording), previous.tone);
   }, [mic.lastRecording, index]);
 
   return (
@@ -138,8 +138,8 @@ export default function CheckPage() {
             </>
           ) : (
             <p className="check-say">
-              <span className="hanzi">{SYLLABLES[step!.tone as 1 | 2 | 3 | 4].hanzi}</span>{' '}
-              {SYLLABLES[step!.tone as 1 | 2 | 3 | 4].pinyin}
+              <span className="hanzi">{SYLLABLES[step!.tone].hanzi}</span>{' '}
+              {SYLLABLES[step!.tone].pinyin}
               <span className="muted"> · {step!.tone}-й тон</span>
             </p>
           )}

@@ -16,8 +16,10 @@ export interface Contour {
 }
 
 export interface ContourOptions {
-  /** Frames quieter than this RMS are treated as silence. ~0.01 ≈ −40 dBFS. */
+  /** A voiced run must reach this RMS somewhere to count as speech. ~0.01 ≈ −40 dBFS. */
   minRms?: number;
+  /** Once open, the gate follows the voice down to this RMS, so quiet syllable ends survive. */
+  sustainRms?: number;
   /** Voiced runs shorter than this are dropped as glitches. */
   minVoicedMs?: number;
   /** Median filter length, frames (odd). */
@@ -37,8 +39,34 @@ export function median(values: number[]): number {
 
 export const hzToSemitones = (hz: number, refHz: number): number => 12 * Math.log2(hz / refHz);
 
+/** Largest believable F0 change between neighbouring 10 ms frames in a quiet tail, semitones. */
+const MAX_TAIL_STEP_ST = 3;
+
 export function gateSilence(frames: PitchFrame[], minRms: number): Track {
   return frames.map((f) => (f.rms >= minRms ? f.hz : null));
+}
+
+/**
+ * Second half of a hysteresis gate: grows the loud runs of `track` both ways through quieter
+ * voiced frames down to `sustainRms`. Growth stops at a pitch jump: as a voice fades out,
+ * YIN tends to slip to a subharmonic, and that tail is not speech melody.
+ */
+export function extendRuns(track: Track, frames: PitchFrame[], sustainRms: number): Track {
+  const out = [...track];
+  const extend = (from: number, step: 1 | -1) => {
+    for (let i = from + step; i >= 0 && i < frames.length && out[i] === null; i += step) {
+      const { hz, rms } = frames[i]!;
+      if (hz === null || rms < sustainRms) return;
+      if (Math.abs(hzToSemitones(hz, out[i - step]!)) > MAX_TAIL_STEP_ST) return;
+      out[i] = hz;
+    }
+  };
+  track.forEach((hz, i) => {
+    if (hz === null) return;
+    extend(i, 1);
+    extend(i, -1);
+  });
+  return out;
 }
 
 /** Folds octave errors (×2, ×½ — the classic YIN failure) back towards the local median. */
@@ -90,12 +118,14 @@ export function medianSmooth(track: Track, window = 5): Track {
 
 /** Turns raw tracker frames into a cleaned contour in semitones relative to the speaker. */
 export function buildContour(frames: PitchFrame[], options: ContourOptions = {}): Contour {
-  const { minRms = 0.01, minVoicedMs = 50, medianWindow = 5 } = options;
+  const { minRms = 0.01, sustainRms = 0.003, minVoicedMs = 50, medianWindow = 5 } = options;
   const step = frames.length > 1 ? frames[1]!.t - frames[0]!.t : 0.01;
 
   let track = gateSilence(frames, minRms);
   track = fixOctaveJumps(track);
   track = removeShortRuns(track, Math.max(1, Math.round(minVoicedMs / 1000 / step)));
+  // After dropping blips, or a loud click followed by a quiet tail would grow into a fake run.
+  track = extendRuns(track, frames, sustainRms);
   track = medianSmooth(track, medianWindow);
 
   const voiced = track.filter((v): v is number => v !== null);

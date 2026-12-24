@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
-  alignToMean,
   buildContour,
+  extendRuns,
   fixOctaveJumps,
+  gateSilence,
   glide,
   hzToSemitones,
   median,
   medianSmooth,
   removeShortRuns,
   synthVoice,
-  toneTemplate,
   trackPitch,
 } from '../src/index.js';
 
@@ -31,6 +31,22 @@ describe('contour helpers', () => {
     expect(fixed[6]).toBeCloseTo(204);
   });
 
+  it('keeps a quiet tail but not a subharmonic slip after it', () => {
+    const frame = (hz: number | null, rms: number) => ({ t: 0, hz, rms, aperiodicity: 0 });
+    const frames = [
+      frame(300, 0.001),
+      frame(198, 0.005),
+      frame(200, 0.02),
+      frame(210, 0.006),
+      frame(105, 0.006),
+      frame(null, 0.001),
+      frame(220, 0.006),
+    ];
+    const loud = gateSilence(frames, 0.01);
+    expect(loud).toEqual([null, null, 200, null, null, null, null]);
+    expect(extendRuns(loud, frames, 0.003)).toEqual([null, 198, 200, 210, null, null, null]);
+  });
+
   it('drops short voiced blips', () => {
     expect(removeShortRuns([null, 100, null, 1, 2, 3, null], 2)).toEqual([
       null,
@@ -49,6 +65,21 @@ describe('contour helpers', () => {
 });
 
 describe('buildContour', () => {
+  it('does not let a click with a quiet tail survive as speech', () => {
+    const frames = Array.from({ length: 40 }, (_, i) => {
+      const speech = i < 20;
+      const click = i === 25 || i === 26;
+      const tail = i > 26 && i < 34;
+      return {
+        t: i / 100,
+        hz: speech ? 200 : click || tail ? 97 : null,
+        rms: speech || click ? 0.02 : tail ? 0.005 : 0.001,
+        aperiodicity: 0,
+      };
+    });
+    expect(buildContour(frames).voicedSpan).toEqual([0, 0.19]);
+  });
+
   it('normalizes a tone-2 glide to rise about 9 semitones around the speaker median', () => {
     const rate = 48000;
     const audio = synthVoice({
@@ -64,20 +95,5 @@ describe('buildContour', () => {
     expect(voiced.at(-1)! - voiced[0]!).toBeGreaterThan(7.5);
     expect(contour.voicedSpan![0]).toBeGreaterThan(0.1);
     expect(contour.voicedSpan![1]).toBeLessThan(0.7);
-  });
-});
-
-describe('tone templates', () => {
-  it('have the expected shapes', () => {
-    const [t1, t2, t3, t4] = ([1, 2, 3, 4] as const).map((t) => toneTemplate(t, 21));
-    expect(t1!.at(-1)! - t1![0]!).toBeCloseTo(0);
-    expect(t2!.at(-1)!).toBeGreaterThan(t2![0]!);
-    expect(Math.min(...t3!)).toBeLessThan(t3![0]!);
-    expect(t3!.at(-1)!).toBeGreaterThan(Math.min(...t3!));
-    expect(t4!.at(-1)!).toBeLessThan(t4![0]!);
-  });
-
-  it('align by mean', () => {
-    expect(alignToMean([0, 2], [10, 10])).toEqual([9, 11]);
   });
 });

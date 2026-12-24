@@ -10,7 +10,8 @@
   "scripts": {
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.bench.json",
     "test": "vitest run",
-    "bench": "tsx bench/tracker.ts"
+    "bench": "tsx bench/tracker.ts",
+    "fit": "tsx scripts/fit-tone-model.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
