@@ -2,12 +2,14 @@ import {
   glossShard,
   parseLexicon,
   type Gloss,
+  type GlossLanguage,
   type GlossShard,
   type Lexicon,
 } from '@tonelab/reading';
 import lexiconUrl from '@tonelab/reading/lexicon.txt?url';
 
-const shardUrls = import.meta.glob<string>('../../../../packages/reading/data/glosses/*.json', {
+const DATA = '../../../../packages/reading/data';
+const shardUrls = import.meta.glob<string>('../../../../packages/reading/data/glosses*/*.json', {
   query: '?url',
   import: 'default',
   eager: true,
@@ -39,9 +41,14 @@ export function loadLexicon(): Promise<Lexicon> {
   );
 }
 
-/** Empty for characters the dictionary does not have. */
-export async function lookUp(word: string): Promise<Gloss[]> {
-  const url = shardUrls[`../../../../packages/reading/data/glosses/${glossShard(word)}.json`]!;
+async function find(word: string, folder: string): Promise<Gloss[]> {
+  const url = shardUrls[`${DATA}/${folder}/${glossShard(word)}.json`]!;
   const shard = await once(shards, url, async () => (await (await load(url)).json()) as GlossShard);
   return Object.hasOwn(shard, word) ? shard[word]! : [];
+}
+
+/** English where there is no Russian; empty for characters the dictionary does not have. */
+export async function lookUp(word: string, language: GlossLanguage): Promise<Gloss[]> {
+  const russian = language === 'ru' ? await find(word, 'glosses-ru') : [];
+  return russian.length ? russian : find(word, 'glosses');
 }

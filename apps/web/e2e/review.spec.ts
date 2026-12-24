@@ -52,3 +52,22 @@ test('a word goes from a text to review and comes back days later', async ({ pag
   await page.getByRole('button', { name: 'Delete 毅然' }).click();
   await expect(page.getByText('All words: 1')).toBeVisible();
 });
+
+test('translations follow the interface language, in saved cards too', async ({ page }) => {
+  await page.goto('/reading');
+  const language = page.getByLabel(/Язык интерфейса|Interface language/);
+  await language.selectOption('en');
+  await page.getByRole('textbox').fill('他毅然辞职。');
+  await page.getByRole('button', { name: 'Analyze' }).click();
+  await page.getByTestId('annotated').getByRole('button', { name: '毅然' }).click();
+  await expect(page.getByRole('complementary')).toContainText('resolutely');
+  await page.getByRole('button', { name: 'Add to review' }).click();
+  await language.selectOption('ru');
+  await expect(page.getByRole('complementary')).toContainText('решительно');
+
+  await page.getByRole('link', { name: /^Повторение/ }).click();
+  await page.getByText('Все слова: 1').click();
+  await expect(page.locator('.deck')).toContainText('решительно');
+  await page.getByRole('button', { name: 'Показать ответ' }).click();
+  await expect(card(page)).toContainText('решительно, твёрдо');
+});

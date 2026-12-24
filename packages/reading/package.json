@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.scripts.json",
     "test": "vitest run",
     "dictionary": "tsx scripts/build-dictionary.ts",
-    "evaluate": "tsx scripts/evaluate.ts"
+    "evaluate": "tsx scripts/evaluate.ts",
+    "russian": "tsx scripts/build-russian.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

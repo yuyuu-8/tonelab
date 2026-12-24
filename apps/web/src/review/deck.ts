@@ -1,4 +1,4 @@
-import type { Gloss } from '@tonelab/reading';
+import type { Gloss, GlossLanguage } from '@tonelab/reading';
 import type { WordContext } from './context';
 import { isAlive, openDeck, type DeckEntry, type DeckTransaction } from './database';
 import type { Answer, Outcome, Scheduler } from './schedule';
@@ -78,6 +78,41 @@ export async function recompute(tx: DeckTransaction, word: string, tools: Tools)
     ...tools.replay(tools.scheduler, answers, entry.deletedAt),
     updatedAt: new Date(),
   });
+}
+
+let translating = false;
+/**
+ * Brings the glosses of the deck to the interface language. They are not sent anywhere: every
+ * device shows its own language. Without a network the old ones simply stay.
+ */
+export async function translateDeck(language: GlossLanguage) {
+  if (translating) return;
+  translating = true;
+  try {
+    const { lookUp } = await import('../reading/dictionary');
+    const db = await openDeck();
+    const stale = (await db.getAll('entries')).filter(
+      (e) => isAlive(e) && e.glossLanguage !== language,
+    );
+    const found = await Promise.all(
+      stale.map(async (e) => ({ word: e.word, glosses: await lookUp(e.word, language) })),
+    );
+    if (!found.length) return;
+    const tx = db.transaction('entries', 'readwrite');
+    for (const { word, glosses } of found) {
+      const entry = await tx.store.get(word);
+      if (entry)
+        await tx.store.put({
+          ...entry,
+          glosses: glosses.length ? glosses : entry.glosses,
+          glossLanguage: language,
+        });
+    }
+    await tx.done;
+    await deckChanged();
+  } finally {
+    translating = false;
+  }
 }
 
 const after = (now: Date, ...moments: (Date | null | undefined)[]) =>

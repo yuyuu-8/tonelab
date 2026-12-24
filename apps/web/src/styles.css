@@ -578,3 +578,22 @@ input.code {
   width: 220px;
   border-radius: var(--radius);
 }
+
+.glosses ol {
+  margin: 0;
+  padding-left: 1.4em;
+}
+.glosses li {
+  margin: 2px 0;
+}
+.review-card .glosses {
+  max-width: 560px;
+  margin-inline: auto;
+}
+.review-card .glosses ol {
+  text-align: left;
+}
+.word-card a {
+  color: inherit;
+  font-size: 0.9rem;
+}

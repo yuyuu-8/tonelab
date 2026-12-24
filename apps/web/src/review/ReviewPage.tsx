@@ -1,8 +1,9 @@
+import type { GlossLanguage } from '@tonelab/reading';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { Glosses } from '../reading/Glosses';
-import { answerTime, removeWord, saveAnswer, type DeckEntry } from './deck';
+import { answerTime, removeWord, saveAnswer, translateDeck, type DeckEntry } from './deck';
 import { formatInterval } from './interval';
 import { NEW_PER_DAY } from './queue';
 import { loadScheduler, outcomes, type Outcome, type Scheduler } from './schedule';
@@ -19,6 +20,12 @@ export default function ReviewPage() {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   useEffect(() => void loadScheduler().then(setScheduler), []);
+
+  const language = i18n.resolvedLanguage as GlossLanguage;
+  const stale = [...deck.entries.values()].some((e) => e.glossLanguage !== language);
+  useEffect(() => {
+    if (stale) translateDeck(language).catch(() => {}); // Offline: next time.
+  }, [stale, language]);
 
   /** One write at a time: a double press must not answer the next card. */
   const run = async (action: () => Promise<void>) => {

@@ -10,6 +10,7 @@ import {
   segment,
   type GlossShard,
 } from '../src/index';
+import { parseBasics, russianGlosses } from '../scripts/bkrs';
 import { markPinyin } from '../scripts/pinyin';
 
 const data = new URL('../data/', import.meta.url);
@@ -84,5 +85,49 @@ describe('markPinyin', () => {
     expect(markPinyin('lu:4 shui3 gui4 liu2 lou2 xue2 ma5 Bei3 r5')).toBe(
       'lǜ shuǐ guì liú lóu xué ma Běi r',
     );
+  });
+});
+
+describe('russianGlosses', () => {
+  it('sorts senses by reading and drops examples, labels and archaic senses', () => {
+    const body =
+      '[m1][b]I[/b] [p]гл.[/p][/m][m2]1) [b]hǎo[/b] хороший; [i]добрый[/i][/m]' +
+      '[m3][*][ex]好人 хороший человек[/ex][/*][/m][m2]2) [p]уст.[/p] пригожий[/m]' +
+      '[m1][b]II hào[/b][/m][m2]1) любить ([c][i]что-л.[/i][/c])[/m]';
+    const english: [string, string[]][] = [
+      ['hào', ['to like']],
+      ['hǎo', ['good']],
+    ];
+    expect(russianGlosses('hǎo, hào', body, english)).toEqual([
+      ['hào', ['любить (что-л.)']],
+      ['hǎo', ['хороший; добрый']],
+    ]);
+  });
+
+  it('leaves out films and places that share an ordinary word', () => {
+    const body = '[m1]1) радоваться[/m][m1]-----[/m][b]gāoxīng[/b] Кохын ([i]уезд[/i])';
+    expect(russianGlosses('gāoxìng', body, [['gāo xìng', ['happy']]])).toEqual([
+      ['gāo xìng', ['радоваться']],
+    ]);
+  });
+
+  it('cuts a long sense between synonyms, not inside parentheses', () => {
+    const long = `${'слово, '.repeat(18)}конец (один, два, три, четыре)`;
+    const [[, senses]] = russianGlosses('cí', `[m1]${long}[/m]`, [['cí', ['word']]]) as [
+      [string, string[]],
+    ];
+    expect(senses[0]!.length).toBeLessThanOrEqual(140);
+    expect(senses[0]).toMatch(/(слово|конец)$/);
+  });
+
+  it('reads the hand-written list, which wins over the dictionary', () => {
+    expect(parseBasics('中|zhōng: середина / в|zhòng: попасть\n').get('中')).toEqual([
+      ['zhōng', ['середина', 'в']],
+      ['zhòng', ['попасть']],
+    ]);
+    const shard = JSON.parse(
+      readFileSync(new URL(`glosses-ru/${glossShard('就')}.json`, data), 'utf8'),
+    ) as GlossShard;
+    expect(shard['就']![0]![1][0]).toBe('сразу, тут же');
   });
 });

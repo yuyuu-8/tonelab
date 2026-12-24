@@ -99,7 +99,8 @@
       "rate_limited": "The simplification limit is used up. Try again later.",
       "not_chinese": "Only Chinese text can be simplified.",
       "failed": "Could not simplify the text. Try again."
-    }
+    },
+    "fullArticle": "Full article in BKRS (Russian)"
   },
   "review": {
     "title": "Review",

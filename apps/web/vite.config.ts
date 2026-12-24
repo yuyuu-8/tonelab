@@ -38,7 +38,7 @@ export default defineConfig({
           {
             urlPattern: /\/assets\/[^/]+\.(txt|json)$/,
             handler: 'CacheFirst',
-            options: { cacheName: 'dictionary', expiration: { maxEntries: 80 } },
+            options: { cacheName: 'dictionary', expiration: { maxEntries: 200 } },
           },
         ],
       },

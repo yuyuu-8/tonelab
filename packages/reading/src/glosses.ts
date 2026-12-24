@@ -8,3 +8,6 @@ export const GLOSS_SHARDS = 64;
 export function glossShard(word: string): number {
   return word.codePointAt(0)! % GLOSS_SHARDS;
 }
+
+/** `ru` covers fewer words; the reader falls back to `en`. */
+export type GlossLanguage = 'en' | 'ru';

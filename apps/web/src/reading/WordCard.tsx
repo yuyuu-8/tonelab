@@ -1,4 +1,4 @@
-import type { Gloss, WordLevel } from '@tonelab/reading';
+import type { Gloss, GlossLanguage, WordLevel } from '@tonelab/reading';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AddToDeck } from '../review/AddToDeck';
@@ -17,19 +17,20 @@ export function WordCard({
   context: WordContext;
   onClose: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const language = i18n.resolvedLanguage as GlossLanguage;
   const [glosses, setGlosses] = useState<Gloss[] | 'error' | null>(null);
 
   useEffect(() => {
     let current = true;
-    lookUp(word).then(
+    lookUp(word, language).then(
       (found) => current && setGlosses(found),
       () => current && setGlosses('error'),
     );
     return () => {
       current = false;
     };
-  }, [word]);
+  }, [word, language]);
 
   return (
     <aside className="word-card" aria-live="polite" aria-label={t('reading.card')}>
@@ -50,6 +51,15 @@ export function WordCard({
       {Array.isArray(glosses) && (
         <>
           <Glosses glosses={glosses} />
+          <p>
+            <a
+              href={`https://bkrs.info/slovo.php?ch=${encodeURIComponent(word)}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              {t('reading.fullArticle')}
+            </a>
+          </p>
           {glosses.length > 0 && <AddToDeck word={word} glosses={glosses} context={context} />}
         </>
       )}

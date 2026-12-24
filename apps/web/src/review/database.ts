@@ -1,4 +1,4 @@
-import type { Gloss } from '@tonelab/reading';
+import type { Gloss, GlossLanguage } from '@tonelab/reading';
 import { openDB, type DBSchema, type IDBPDatabase, type IDBPTransaction } from 'idb';
 import type { WordContext } from './context';
 import type { Answer, ReviewCard } from './schedule';
@@ -7,6 +7,8 @@ export interface DeckEntry {
   word: string;
   /** Copied from the dictionary, so that reviewing works offline. */
   glosses: Gloss[];
+  /** Interface language the glosses were looked up for; unknown for words from other devices. */
+  glossLanguage?: GlossLanguage;
   context: WordContext;
   addedAt: Date;
   /** The word is in the deck when it was added later than deleted. */

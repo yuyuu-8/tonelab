@@ -9,7 +9,18 @@ export function Glosses({ glosses }: { glosses: Gloss[] }) {
       {glosses.map(([pinyin, meanings]) => (
         <div key={pinyin}>
           <dt>{pinyin}</dt>
-          <dd lang="en">{meanings.join('; ')}</dd>
+          {/* A list of its own: one Russian sense already has commas and semicolons inside. */}
+          <dd lang={/[а-яё]/i.test(meanings.join()) ? 'ru' : 'en'}>
+            {meanings.length > 1 ? (
+              <ol>
+                {meanings.map((meaning) => (
+                  <li key={meaning}>{meaning}</li>
+                ))}
+              </ol>
+            ) : (
+              meanings[0]
+            )}
+          </dd>
         </div>
       ))}
     </dl>

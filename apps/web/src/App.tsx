@@ -81,7 +81,8 @@ export function App() {
         Wang, Yue Tan, Nicolas Vion, Hugo Pierre Lopez),{' '}
         <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.{' '}
         {t('app.dictionaryCredit')} <a href="https://cc-cedict.org/wiki/">CC-CEDICT</a>,{' '}
-        <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>
+        <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>;{' '}
+        <a href="https://bkrs.info">大БКРС</a>
       </footer>
     </>
   );

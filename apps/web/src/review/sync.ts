@@ -153,6 +153,7 @@ async function exchange(): Promise<'done' | 'partial' | 'off'> {
         ...mine,
         word: wire.word,
         glosses: newer.glosses,
+        glossLanguage: newer === mine ? mine.glossLanguage : undefined,
         context: newer.context,
         addedAt: later(mine?.addedAt ?? null, addedAt)!,
         deletedAt: later(mine?.deletedAt ?? null, deletedAt),
