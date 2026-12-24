@@ -22,11 +22,21 @@ export default defineConfig({
         start_url: '/',
         icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' }],
       },
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,woff2,mp3}'] },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,svg,woff2,mp3}'],
+        // The dictionary is too big to download up front. File names carry a content hash.
+        runtimeCaching: [
+          {
+            urlPattern: /\/assets\/[^/]+\.(txt|json)$/,
+            handler: 'CacheFirst',
+            options: { cacheName: 'dictionary', expiration: { maxEntries: 80 } },
+          },
+        ],
+      },
     }),
   ],
   worker: { format: 'es' },
-  server: { port: 5173 },
+  server: { port: 5173, proxy: { '/api': 'http://localhost:3000' } },
   // Playwright specs live in e2e/ and run separately.
   test: { include: ['src/**/*.test.{ts,tsx}'] },
 });

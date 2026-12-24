@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { NavLink, Route, Routes } from 'react-router';
 import { LANGUAGES } from './i18n';
 import { Placeholder } from './pages/Placeholder';
+import { ReadingPage } from './reading/ReadingPage';
 import { TonesPage } from './tones/TonesPage';
 import { WordsPage } from './words/WordsPage';
 
@@ -42,7 +43,7 @@ export function App() {
         <Routes>
           <Route path="/" element={<TonesPage />} />
           <Route path="/words" element={<WordsPage />} />
-          <Route path="/reading" element={<Placeholder textKey="soon.reading" />} />
+          <Route path="/reading" element={<ReadingPage />} />
           <Route path="/review" element={<Placeholder textKey="soon.review" />} />
           {CheckPage && (
             <Route
@@ -59,6 +60,8 @@ export function App() {
       <footer className="muted">
         {t('app.audioCredit')} <a href="https://github.com/hugolpz/audio-cmn">Audio-CMN</a> (Chen
         Wang, Yue Tan, Nicolas Vion, Hugo Pierre Lopez),{' '}
+        <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.{' '}
+        {t('app.dictionaryCredit')} <a href="https://cc-cedict.org/wiki/">CC-CEDICT</a>,{' '}
         <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>
       </footer>
     </>

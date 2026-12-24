@@ -2,7 +2,8 @@
   "app": {
     "name": "Tonelab",
     "skip": "Skip to content",
-    "audioCredit": "Native recordings and scoring data:"
+    "audioCredit": "Native recordings and scoring data:",
+    "dictionaryCredit": "Dictionary:"
   },
   "nav": {
     "tones": "Tones",
@@ -55,8 +56,52 @@
     "unsplit": "Could not tell the syllables apart, so there is no grade. Speak a little more clearly, without a pause.",
     "canvasResult": "Pitch plot: your word over the reference."
   },
+  "reading": {
+    "title": "Reading",
+    "hint": "Paste a Chinese text. It is split into words, words above your level are highlighted, and a click opens the translation.",
+    "pickLevel": "Your level",
+    "input": "Text in simplified characters",
+    "analyze": "Analyze",
+    "sample": "Use a sample",
+    "edit": "Edit text",
+    "loading": "Loading the dictionary…",
+    "dictionaryError": "Could not load the dictionary.",
+    "retry": "Try again",
+    "coverage": "Words up to HSK {{level}} and names: {{percent}}%.",
+    "noChinese": "There are no Chinese words in this text.",
+    "bucket": {
+      "1": "HSK 1",
+      "2": "HSK 2",
+      "3": "HSK 3",
+      "4": "HSK 4",
+      "5": "HSK 5",
+      "6": "HSK 6",
+      "x": "not listed",
+      "n": "names"
+    },
+    "card": "Word translation",
+    "close": "Close",
+    "noGloss": "This word is not in the dictionary.",
+    "level": {
+      "listed": "HSK {{level}}",
+      "estimated": "about HSK {{level}}, not in the list",
+      "name": "name",
+      "unlisted": "not in the HSK lists"
+    },
+    "simplify": "Simplify to HSK {{level}}",
+    "simplifying": "Simplifying…",
+    "simplifyOff": "Simplification is unavailable right now: no server is connected.",
+    "tooLong": "Only texts up to {{max}} characters can be simplified.",
+    "showOriginal": "Show the original",
+    "showSimplified": "Show the simplified text",
+    "machineMade": "Rewritten by a language model. It may get details wrong, so check against the original.",
+    "error": {
+      "rate_limited": "The simplification limit is used up. Try again later.",
+      "not_chinese": "Only Chinese text can be simplified.",
+      "failed": "Could not simplify the text. Try again."
+    }
+  },
   "soon": {
-    "reading": "Reading with HSK highlighting arrives in stage 4.",
     "review": "Spaced repetition (FSRS) arrives in stage 5."
   }
 }

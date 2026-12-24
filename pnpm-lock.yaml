@@ -209,6 +209,9 @@ importers:
 
   apps/api:
     dependencies:
+      '@tonelab/reading':
+        specifier: workspace:*
+        version: link:../../packages/reading
       fastify:
         specifier: ^5.12.10
         version: 5.12.10
@@ -216,12 +219,18 @@ importers:
         specifier: ^8.23.1
         version: 8.23.1
     devDependencies:
+      '@electric-sql/pglite':
+        specifier: ^0.6.4
+        version: 0.6.4
       '@types/node':
         specifier: ^26.6.12
         version: 26.6.12
       '@types/pg':
         specifier: ^8.23.1
         version: 8.23.1
+      esbuild:
+        specifier: ^0.28.2
+        version: 0.28.2
       tsx:
         specifier: ^4.23.16
         version: 4.23.16
@@ -234,6 +243,9 @@ importers:
       '@tonelab/pitch':
         specifier: workspace:*
         version: link:../../packages/pitch
+      '@tonelab/reading':
+        specifier: workspace:*
+        version: link:../../packages/reading
       i18next:
         specifier: ^27.2.15
         version: 27.2.15(typescript@5.9.3)
@@ -279,6 +291,18 @@ importers:
         version: 5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(terser@5.51.4)(tsx@4.23.16))
 
   packages/pitch:
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.12
+        version: 26.6.12
+      tsx:
+        specifier: ^4.23.16
+        version: 4.23.16
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(terser@5.51.4)(tsx@4.23.16))
+
+  packages/reading:
     devDependencies:
       '@types/node':
         specifier: ^26.6.12
@@ -804,6 +828,9 @@ packages:
 
   '@cacheable/utils@2.5.2':
     resolution: {integrity: sha512-tg+/fHidqcD3cDa1n3CzrGjCVL9UzxP4UORvMgNtR1qSa3k95v8qkD3JfigHJwkoyec3ewI4pDlSIvWbs709pQ==}
+
+  '@electric-sql/pglite@0.6.4':
+    resolution: {integrity: sha512-iRuBmkwJ0/vjJ9YQDJC1kk5s1eZI+hiNE9bvLXF7FaO0nvLyYc31l4sek+oDmBkBYz8rJp/XK6gg3SnTdNs0vQ==}
 
   '@esbuild/aix-ppc64@0.28.2':
     resolution: {integrity: sha512-XExcO+dvLKvVtNTibSTBej1NCAbaGhWn9Ww1ZPx80qsahhPFe/8jgWP0IchNe0F3HwkU7n8ejhH8bjonqht8mQ==}
@@ -3773,6 +3800,8 @@ snapshots:
     dependencies:
       hashery: 3.0.6
       keyv: 5.6.0
+
+  '@electric-sql/pglite@0.6.4': {}
 
   '@esbuild/aix-ppc64@0.28.2':
     optional: true

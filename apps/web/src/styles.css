@@ -280,3 +280,174 @@ footer a {
 .syllable.off {
   border-color: var(--accent);
 }
+
+:root {
+  --hsk-1: #2e8b57;
+  --hsk-2: #2a8a8a;
+  --hsk-3: #2f74c0;
+  --hsk-4: #7a5cc4;
+  --hsk-5: #c27a00;
+  --hsk-6: #d2561e;
+  --hsk-x: #c02942;
+  --hsk-n: #8a919e;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --hsk-1: #5cc48a;
+    --hsk-2: #4fc3c3;
+    --hsk-3: #6aa9ee;
+    --hsk-4: #ab92f0;
+    --hsk-5: #f0ad3d;
+    --hsk-6: #ff8a55;
+    --hsk-x: #ff6b85;
+  }
+}
+[data-level='1'] {
+  --level: var(--hsk-1);
+}
+[data-level='2'] {
+  --level: var(--hsk-2);
+}
+[data-level='3'] {
+  --level: var(--hsk-3);
+}
+[data-level='4'] {
+  --level: var(--hsk-4);
+}
+[data-level='5'] {
+  --level: var(--hsk-5);
+}
+[data-level='6'] {
+  --level: var(--hsk-6);
+}
+[data-level='x'] {
+  --level: var(--hsk-x);
+}
+[data-level='n'] {
+  --level: var(--hsk-n);
+}
+.level-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 16px 0;
+}
+.level-picker .chip {
+  min-width: 0;
+  padding: 6px 12px;
+}
+.source {
+  width: 100%;
+  padding: 14px;
+  font: inherit;
+  font-size: 1.2rem;
+  line-height: 1.7;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--grid);
+  border-radius: var(--radius);
+  resize: vertical;
+}
+.record:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.annotated {
+  padding: 16px 18px;
+  font-size: 1.45rem;
+  line-height: 2.1;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--surface);
+  border: 1px solid var(--grid);
+  border-radius: var(--radius);
+}
+.token-group {
+  white-space: nowrap;
+}
+.token {
+  display: inline;
+  padding: 0 1px 2px;
+  margin: 0 1px;
+  border: 0;
+  border-bottom: 2px solid var(--level);
+  background: none;
+  cursor: pointer;
+}
+/* Above the level: marked by a fill as well, not by the hue alone. */
+.token.above {
+  border-bottom-width: 4px;
+  border-radius: 4px 4px 0 0;
+  background: color-mix(in srgb, var(--level) 16%, transparent);
+}
+.token:hover {
+  background: color-mix(in srgb, var(--level) 28%, transparent);
+}
+.level-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.level-legend i {
+  display: inline-block;
+  width: 14px;
+  height: 4px;
+  border-radius: 2px;
+  vertical-align: middle;
+  background: var(--level);
+}
+.word-card {
+  position: sticky;
+  bottom: 12px;
+  max-height: 45vh;
+  overflow: auto;
+  margin-top: 16px;
+  padding: 12px 48px 12px 16px;
+  background: var(--surface);
+  border: 1px solid var(--grid);
+  border-radius: var(--radius);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.18);
+}
+.word-card-head {
+  margin: 0;
+}
+.word-card .hanzi {
+  font-size: 1.8rem;
+}
+.word-card dl,
+.word-card dd {
+  margin: 4px 0 0;
+}
+.word-card dt {
+  font-weight: 600;
+}
+.word-card .close {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  background: none;
+  font-size: 1.4rem;
+  cursor: pointer;
+}
+@media (max-width: 560px) {
+  .topbar {
+    flex-wrap: wrap;
+    gap: 8px 16px;
+  }
+  .topbar nav {
+    order: 1;
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+  }
+  .topbar select {
+    margin-left: auto;
+  }
+}

@@ -1,11 +1,5 @@
 {
   "extends": "../../tsconfig.base.json",
-  "compilerOptions": {
-    "lib": ["ES2023"],
-    "types": ["node"],
-    "module": "NodeNext",
-    "moduleResolution": "NodeNext",
-    "noEmit": true
-  },
-  "include": ["src", "test"]
+  "compilerOptions": { "lib": ["ES2023"], "types": ["node"], "noEmit": true },
+  "include": ["src", "test", "scripts"]
 }
