@@ -45,7 +45,7 @@ export function PronounceButton({
   }, []);
   const voice = useDeviceVoice();
   const file = recordings && recordingOf(recordings, word, pinyin);
-  const play = usePlayer(file);
+  const { play, failed } = usePlayer(file);
   const synthetic = single ? voice : null;
 
   if (!recordings || (!file && !synthetic)) return null;
@@ -67,6 +67,11 @@ export function PronounceButton({
           />
         </svg>
       </button>
+      {failed && (
+        <small className="warn" role="alert">
+          {t('audio.failed')}
+        </small>
+      )}
       {!file && <small className="muted">{t('audio.deviceVoice')}</small>}
     </>
   );

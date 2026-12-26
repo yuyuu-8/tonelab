@@ -4,6 +4,9 @@ import { BrowserRouter } from 'react-router';
 import { App } from './App';
 import './i18n';
 import './styles.css';
+import { followReleases } from './update';
+
+followReleases();
 
 // After a release an open tab may ask for a part of the old version that is gone: load the new one.
 window.addEventListener('vite:preloadError', (event) => {

@@ -2,6 +2,7 @@ import { buildContour, scoreWord, type ToneScore } from '@tonelab/pitch';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ListenButton } from '../audio/ListenButton';
+import { MicMessage } from '../audio/MicMessage';
 import { useMicPitch } from '../audio/useMicPitch';
 import { ContourCanvas } from '../tones/ContourCanvas';
 import { useSpeakerRegister } from '../tones/useSpeakerRegister';
@@ -179,9 +180,7 @@ function WordTrainer({
       </div>
 
       <div aria-live="polite" className="result">
-        {mic.status === 'denied' && <p className="warn">{t('tones.denied')}</p>}
-        {mic.status === 'error' && <p className="warn">{t('tones.error')}</p>}
-        {result && !score && <p className="warn">{t('tones.noVoice')}</p>}
+        <MicMessage status={mic.status} dead={mic.dead} noVoice={result !== null && !score} />
         {score && !score.separated && <p data-testid="unsplit">{t('words.unsplit')}</p>}
         {score?.separated && (
           <ul className="syllables">

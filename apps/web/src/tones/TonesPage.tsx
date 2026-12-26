@@ -2,6 +2,7 @@ import { buildContour, scoreTone, type Tone } from '@tonelab/pitch';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ListenButton } from '../audio/ListenButton';
+import { MicMessage } from '../audio/MicMessage';
 import { useMicPitch } from '../audio/useMicPitch';
 import { ContourCanvas } from './ContourCanvas';
 import { useSpeakerRegister } from './useSpeakerRegister';
@@ -90,9 +91,7 @@ export function TonesPage() {
       </div>
 
       <div aria-live="polite" className="result">
-        {mic.status === 'denied' && <p className="warn">{t('tones.denied')}</p>}
-        {mic.status === 'error' && <p className="warn">{t('tones.error')}</p>}
-        {contour && !comparison && <p className="warn">{t('tones.noVoice')}</p>}
+        <MicMessage status={mic.status} dead={mic.dead} noVoice={contour !== null && !comparison} />
         {comparison && (
           <>
             <p

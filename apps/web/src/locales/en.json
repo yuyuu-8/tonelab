@@ -24,7 +24,7 @@
     "canvasEmpty": "Pitch plot. Empty until you record.",
     "canvasResult": "Pitch plot: your contour over the reference, start-to-end change {{rise}} semitones.",
     "denied": "Microphone access is blocked. Allow it in the site settings and try again.",
-    "error": "Could not start the microphone. See the browser console for details.",
+    "error": "Could not start the microphone. Close other programs that use it and restart the browser.",
     "noVoice": "No voice detected. Speak louder or closer to the microphone.",
     "verdict": {
       "great": "Great.",
@@ -42,7 +42,9 @@
       "goLower": "Let your voice go lower.",
       "speakHigher": "The first tone should sit higher in your voice."
     },
-    "listen": "Listen"
+    "listen": "Listen",
+    "asking": "The browser is waiting for permission: press “Allow” in the box by the address bar.",
+    "dead": "The microphone is on, but not a sound comes from it. Check that it is not muted and that the right one is chosen in the settings."
   },
   "words": {
     "title": "Tones in words",
@@ -180,6 +182,7 @@
   },
   "audio": {
     "pronounce": "Listen to {{pinyin}}",
-    "deviceVoice": "your device's voice"
+    "deviceVoice": "your device's voice",
+    "failed": "Could not play it. Reload the page."
   }
 }

@@ -15,6 +15,18 @@ const MIN_VOICED_FRAMES = 8;
 /** …and this many quiet frames after them (0.45 s) as "and has finished". */
 const TRAILING_SILENCE_FRAMES = 45;
 const VOICED_RMS = 0.01;
+/** Even a quiet room is louder; below this the microphone is off or muted. */
+const DEAD_RMS = 1e-5;
+/** The audio engine starts in a fraction of a second, or, when the system has hung, never. */
+const START_TIMEOUT_MS = 5000;
+
+function inTime<T>(promise: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout>;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error('Audio engine did not start')), START_TIMEOUT_MS);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
 
 interface Session {
   context: AudioContext;
@@ -106,7 +118,7 @@ export function useMicPitch(options: MicPitchOptions = {}) {
         },
       });
       if (cancelled()) return release(context, stream);
-      await context.audioWorklet.addModule(workletUrl);
+      await inTime(context.audioWorklet.addModule(workletUrl));
       if (cancelled()) return release(context, stream);
 
       const source = context.createMediaStreamSource(stream);
@@ -134,7 +146,7 @@ export function useMicPitch(options: MicPitchOptions = {}) {
         else if (optionsRef.current.autoStop && spoken) stop();
       };
       source.connect(node);
-      await context.resume();
+      await inTime(context.resume());
       if (cancelled()) return release(context, stream, node);
 
       sessionRef.current = { context, stream, node };
@@ -151,7 +163,9 @@ export function useMicPitch(options: MicPitchOptions = {}) {
 
   useEffect(() => stop, [stop]);
 
-  return { status, start, stop, framesRef, lastRecording, maxSeconds: MAX_RECORDING_SEC };
+  /** The microphone was on, but gave nothing at all, not even noise. */
+  const dead = lastRecording !== null && lastRecording.every((f) => f.rms < DEAD_RMS);
+  return { status, dead, start, stop, framesRef, lastRecording, maxSeconds: MAX_RECORDING_SEC };
 }
 
 function concat(chunks: Float32Array[]): Float32Array {
