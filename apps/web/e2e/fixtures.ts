@@ -20,6 +20,7 @@ export const WORD = [
 export const fakeMic = (fixture: keyof typeof GLIDES | 'word') => ({
   launchOptions: {
     args: [
+      '--disable-audio-output', // As in playwright.config.ts, which this replaces.
       '--use-fake-ui-for-media-stream',
       '--use-fake-device-for-media-stream',
       `--use-file-for-fake-audio-capture=${fixturePath(fixture)}%noloop`,

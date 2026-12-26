@@ -18,6 +18,7 @@ const MIN_STEP = 80;
 const server = await preview({ root: file('.'), preview: { port: 4198 }, logLevel: 'error' });
 const browser = await chromium.launch({
   args: [
+    '--disable-audio-output',
     '--use-fake-ui-for-media-stream',
     '--use-fake-device-for-media-stream',
     // A synthetic 高兴 plays the learner.

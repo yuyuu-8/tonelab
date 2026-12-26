@@ -6,7 +6,13 @@ export default defineConfig({
   fullyParallel: true,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? 'github' : 'list',
-  use: { baseURL: 'http://localhost:4173', trace: 'retain-on-failure', serviceWorkers: 'block' },
+  use: {
+    baseURL: 'http://localhost:4173',
+    trace: 'retain-on-failure',
+    serviceWorkers: 'block',
+    // A software clock instead of the sound card: a hung system audio must not fail the tests.
+    launchOptions: { args: ['--disable-audio-output'] },
+  },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   // Test the production bundle: the AudioWorklet is built as a separate chunk there.
   webServer: [

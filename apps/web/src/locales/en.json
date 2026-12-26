@@ -183,6 +183,7 @@
   "audio": {
     "pronounce": "Listen to {{pinyin}}",
     "deviceVoice": "your device's voice",
-    "failed": "Could not play it. Reload the page."
+    "failed": "Could not play it. Reload the page.",
+    "stalled": "The device's audio has hung: it was started but does not move. Restart the browser and, if that does not help, the computer."
   }
 }

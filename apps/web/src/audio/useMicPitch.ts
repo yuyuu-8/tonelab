@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PitchMessage, PitchProcessorOptions } from './pitch-worklet';
 import workletUrl from './pitch-worklet.ts?worker&url';
 
-export type MicStatus = 'idle' | 'starting' | 'recording' | 'denied' | 'error';
+export type MicStatus = 'idle' | 'starting' | 'recording' | 'denied' | 'error' | 'stalled';
 
 /** Must match PITCH_PROCESSOR in the worklet; not imported to keep the worklet out of the main bundle. */
 const PROCESSOR_NAME = 'tonelab-pitch';
@@ -19,6 +19,9 @@ const VOICED_RMS = 0.01;
 const DEAD_RMS = 1e-5;
 /** The audio engine starts in a fraction of a second, or, when the system has hung, never. */
 const START_TIMEOUT_MS = 5000;
+
+/** Frames come every 10 ms. None for this long means that the system's audio has hung. */
+const FIRST_FRAME_MS = 2000;
 
 function inTime<T>(promise: Promise<T>): Promise<T> {
   let timer: ReturnType<typeof setTimeout>;
@@ -149,8 +152,16 @@ export function useMicPitch(options: MicPitchOptions = {}) {
       await inTime(context.resume());
       if (cancelled()) return release(context, stream, node);
 
-      sessionRef.current = { context, stream, node };
+      const session = { context, stream, node };
+      sessionRef.current = session;
       setStatus('recording');
+      setTimeout(() => {
+        if (sessionRef.current !== session || framesRef.current.length) return;
+        attemptRef.current++;
+        sessionRef.current = null;
+        release(context, session.stream, node);
+        setStatus('stalled');
+      }, FIRST_FRAME_MS);
     } catch (error) {
       release(context, stream);
       if (cancelled()) return;

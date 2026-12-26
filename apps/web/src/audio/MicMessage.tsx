@@ -19,6 +19,7 @@ export function MicMessage({
   if (status === 'starting') return <Asking />;
   if (status === 'denied') return <p className="warn">{t('tones.denied')}</p>;
   if (status === 'error') return <p className="warn">{t('tones.error')}</p>;
+  if (status === 'stalled') return <p className="warn">{t('audio.stalled')}</p>;
   if (status === 'idle' && dead) return <p className="warn">{t('tones.dead')}</p>;
   return noVoice ? <p className="warn">{t('tones.noVoice')}</p> : null;
 }
