@@ -54,7 +54,11 @@
     "neutralUngraded": "Light tone, not graded.",
     "unmeasured": "Could not measure the pitch, so this syllable is not graded.",
     "unsplit": "Could not tell the syllables apart, so there is no grade. Speak a little more clearly, without a pause.",
-    "canvasResult": "Pitch plot: your word over the reference."
+    "canvasResult": "Pitch plot: your word over the reference.",
+    "first": "First tone",
+    "second": "Second tone",
+    "light": "neutral",
+    "random": "Random"
   },
   "reading": {
     "title": "Reading",
@@ -173,5 +177,9 @@
       "signedOut": "This device is disconnected. Connect it again.",
       "failed": "That did not work. Check your connection and try again."
     }
+  },
+  "audio": {
+    "pronounce": "Listen to {{pinyin}}",
+    "deviceVoice": "your device's voice"
   }
 }

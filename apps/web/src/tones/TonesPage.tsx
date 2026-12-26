@@ -74,7 +74,7 @@ export function TonesPage() {
       />
 
       <div className="controls">
-        <ListenButton name={`ma${tone}`} disabled={recording} />
+        <ListenButton file={`syllables/ma${tone}.mp3`} disabled={recording} />
         <button
           className={recording ? 'record on' : 'record'}
           onClick={toggle}

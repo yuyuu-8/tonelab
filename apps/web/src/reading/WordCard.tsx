@@ -50,7 +50,7 @@ export function WordCard({
       {glosses === 'error' && <p className="warn">{t('reading.dictionaryError')}</p>}
       {Array.isArray(glosses) && (
         <>
-          <Glosses glosses={glosses} />
+          <Glosses word={word} glosses={glosses} />
           <p>
             <a
               href={`https://bkrs.info/slovo.php?ch=${encodeURIComponent(word)}`}

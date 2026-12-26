@@ -597,3 +597,59 @@ input.code {
   color: inherit;
   font-size: 0.9rem;
 }
+
+.tone-choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 8px 0;
+}
+.tone-choice > .muted {
+  min-width: 150px;
+}
+.word-picker {
+  position: relative;
+}
+@media (max-width: 600px) {
+  .word-picker {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-inline: -20px;
+    padding: 2px 20px;
+  }
+  .word-picker .chip {
+    flex: none;
+  }
+  .contour {
+    height: 220px;
+  }
+}
+.tone-choice > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tone-choice .chip {
+  min-width: 0;
+  padding: 6px 12px;
+}
+.pronounce {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--accent);
+  vertical-align: middle;
+  cursor: pointer;
+}
+.pronounce:hover {
+  background: var(--grid);
+}
+.glosses dt small {
+  font-weight: 400;
+}

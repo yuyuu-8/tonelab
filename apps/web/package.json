@@ -11,7 +11,10 @@
     "test": "vitest run --passWithNoTests",
     "e2e": "playwright test",
     "analyze": "tsx scripts/analyze-diagnostics.ts",
-    "images": "node scripts/render-images.mjs"
+    "images": "node scripts/render-images.mjs",
+    "audio": "tsx scripts/build-audio.ts",
+    "check-words": "tsx scripts/check-words.ts",
+    "demo": "node scripts/render-demo.mjs"
   },
   "dependencies": {
     "@tonelab/pitch": "workspace:*",
@@ -33,9 +36,12 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "fake-indexeddb": "^6.2.9",
+    "gifenc": "^1.0.3",
+    "pngjs": "^7.0.0",
     "tsx": "^4.23.16",
     "vite": "^8.4.4",
     "vite-plugin-pwa": "^2.0.0",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wasm-media-encoders": "^0.7.0"
   }
 }

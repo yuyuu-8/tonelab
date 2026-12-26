@@ -6,7 +6,8 @@
   "description": "Chinese word segmentation, HSK levels and dictionary data. Pure TS, no DOM: the browser and the API must agree on what counts as a word.",
   "exports": {
     ".": "./src/index.ts",
-    "./lexicon.txt": "./data/lexicon.txt"
+    "./lexicon.txt": "./data/lexicon.txt",
+    "./recordings.txt": "./data/recordings.txt"
   },
   "scripts": {
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.scripts.json",

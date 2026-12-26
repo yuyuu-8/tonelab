@@ -6,7 +6,10 @@ import {
   GLOSS_SHARDS,
   glossShard,
   levelOf,
+  numbered,
   parseLexicon,
+  parseRecordings,
+  recordingOf,
   segment,
   type GlossShard,
 } from '../src/index';
@@ -129,5 +132,23 @@ describe('russianGlosses', () => {
       readFileSync(new URL(`glosses-ru/${glossShard('就')}.json`, data), 'utf8'),
     ) as GlossShard;
     expect(shard['就']![0]![1][0]).toBe('сразу, тут же');
+  });
+});
+
+describe('recordings', () => {
+  const recordings = parseRecordings('chang2\nzhang3\n高兴\n东西 dōng xi\n');
+
+  it('finds a character by its reading', () => {
+    expect(recordingOf(recordings, '长', 'cháng')).toBe('syllables/chang2.mp3');
+    expect(recordingOf(recordings, '长', 'zhǎng')).toBe('syllables/zhang3.mp3');
+    expect(recordingOf(recordings, '了', 'le')).toBeNull();
+    expect(numbered('lǜ')).toBe('lü4');
+  });
+
+  it('never plays one reading of a word for another', () => {
+    expect(recordingOf(recordings, '高兴', 'gāo xìng')).toBe('words/9ad8-5174.mp3');
+    expect(recordingOf(recordings, '东西', 'dōng xi')).toBe('words/4e1c-897f.mp3');
+    expect(recordingOf(recordings, '东西', 'dōng xī')).toBeNull();
+    expect(recordingOf(recordings, '没录', 'méi lù')).toBeNull();
   });
 });

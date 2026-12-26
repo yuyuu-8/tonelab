@@ -26,3 +26,7 @@ MIT notices: complete-hsk-vocabulary © 2026 Yanis Zafirópulos; jieba © 2013 S
 
 The segmentation test uses [UD Chinese GSDSimp](https://github.com/UniversalDependencies/UD_Chinese-GSDSimp)
 (CC BY-SA 4.0). It is not stored here.
+
+`data/recordings.txt` lists the recordings in `apps/web/public/audio`, made by
+`pnpm --filter @tonelab/web audio` from [Audio-CMN](https://github.com/hugolpz/audio-cmn/)
+(CC BY-SA 4.0, Chen Wang, Yue Tan, Nicolas Vion, Hugo Pierre Lopez).

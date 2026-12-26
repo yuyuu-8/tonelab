@@ -184,7 +184,7 @@ function Card({
       </p>
       {options && openedAt ? (
         <>
-          <Glosses glosses={entry.glosses} />
+          <Glosses word={entry.word} glosses={entry.glosses} />
           <div className="grades" role="group" aria-label={t('review.howWell')}>
             {options.map((outcome, i) => (
               <button

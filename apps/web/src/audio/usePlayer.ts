@@ -1,0 +1,21 @@
+import { useEffect, useRef } from 'react';
+
+/** Plays a file from /audio. */
+export function usePlayer(file: string | null, disabled = false) {
+  const playing = useRef<HTMLAudioElement | null>(null);
+
+  // Fetched whole ahead of time: it starts at once, and the service worker keeps it for offline.
+  // The player itself asks for ranges, and those cannot be stored.
+  useEffect(() => {
+    if (file) fetch(`/audio/${file}`).catch(() => {});
+  }, [file]);
+
+  // Do not keep talking over the next word, or into the microphone.
+  useEffect(() => () => playing.current?.pause(), [file, disabled]);
+
+  return () => {
+    playing.current?.pause();
+    playing.current = new Audio(`/audio/${file}`);
+    playing.current.play().catch((error: unknown) => console.error(error));
+  };
+}

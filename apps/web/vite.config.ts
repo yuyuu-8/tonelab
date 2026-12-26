@@ -32,13 +32,23 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,woff2,mp3}'],
+        globPatterns: ['**/*.{js,css,html,svg,woff2}', 'audio/syllables/ma[1-4].mp3'],
         // The dictionary is too big to download up front. File names carry a content hash.
         runtimeCaching: [
           {
             urlPattern: /\/assets\/[^/]+\.(txt|json)$/,
             handler: 'CacheFirst',
             options: { cacheName: 'dictionary', expiration: { maxEntries: 200 } },
+          },
+          {
+            // Players ask for a range even when the whole file is stored.
+            urlPattern: /\/audio\/.+\.mp3$/,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'audio',
+              rangeRequests: true,
+              expiration: { maxEntries: 1000 },
+            },
           },
         ],
       },

@@ -1,7 +1,7 @@
 /**
  * Renders the PNG icons, the link preview and the README screenshots.
- * Needs the built site and the voice fixtures, which the e2e run creates:
- *   pnpm --filter @tonelab/web e2e && pnpm --filter @tonelab/web images
+ * Needs the built site:
+ *   pnpm --filter @tonelab/web build && pnpm --filter @tonelab/web images
  */
 import { readFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
@@ -38,23 +38,6 @@ const look = {
   locale: 'ru-RU',
   colorScheme: 'light',
 };
-
-// A synthetic 高兴 from the e2e fixtures plays the learner.
-const speaker = await chromium.launch({
-  args: [
-    '--use-fake-ui-for-media-stream',
-    '--use-fake-device-for-media-stream',
-    `--use-file-for-fake-audio-capture=${file('e2e/fixtures/word.wav')}`,
-  ],
-});
-const words = await (await speaker.newContext(look)).newPage();
-await words.goto('http://localhost:4199/words');
-await words.getByRole('radio', { name: '高兴' }).click();
-await words.getByTestId('record').click();
-await words.getByTestId('syllable').nth(1).waitFor();
-await words.waitForTimeout(300);
-await words.screenshot({ path: file('../../docs/images/tones.png'), fullPage: true });
-await speaker.close();
 
 const page = await (await browser.newContext(look)).newPage();
 await page.goto('http://localhost:4199/reading');

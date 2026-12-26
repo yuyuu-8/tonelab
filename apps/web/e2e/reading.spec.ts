@@ -74,3 +74,37 @@ test('fits a phone, and no line starts with a comma', async ({ page }) => {
   });
   expect(layout).toEqual({ overflow: false, commas: 12, broken: 0 });
 });
+
+test('says a word: a recording, or the voice of the device', async ({ page }) => {
+  await page.addInitScript(() => {
+    const said: string[] = [];
+    Object.assign(window, { said });
+    HTMLMediaElement.prototype.play = function () {
+      said.push(decodeURI(new URL(this.src).pathname));
+      return Promise.resolve();
+    };
+    const voices = [
+      { lang: 'zh-HK', localService: true },
+      { lang: 'zh-CN', localService: true },
+    ];
+    speechSynthesis.getVoices = () => voices as SpeechSynthesisVoice[];
+    speechSynthesis.speak = (u) => void said.push(`${u.lang} ${u.text}`);
+    Object.defineProperty(SpeechSynthesisUtterance.prototype, 'voice', { set() {} });
+  });
+  await open(page, '东西很长，政府很蹊跷。');
+  const card = page.getByRole('complementary');
+
+  await word(page, '东西').click();
+  await expect(card.getByRole('button', { name: /^Listen/ })).toHaveCount(1); // One reading of two.
+  await card.getByRole('button', { name: 'Listen to dōng xi', exact: true }).click();
+  await word(page, '长').click();
+  await card.getByRole('button', { name: 'Listen to zhǎng' }).click();
+  await expect(card).not.toContainText("your device's voice");
+  await word(page, '蹊跷').click();
+  await expect(card).toContainText("your device's voice");
+  await card.getByRole('button', { name: /^Listen/ }).click();
+
+  const said = await page.evaluate(() => (window as unknown as { said: string[] }).said);
+  expect(said).toEqual(['/audio/words/4e1c-897f.mp3', '/audio/syllables/zhang3.mp3', 'zh-CN 蹊跷']);
+  for (const file of said.slice(0, 2)) expect((await page.request.get(file)).ok()).toBe(true);
+});
